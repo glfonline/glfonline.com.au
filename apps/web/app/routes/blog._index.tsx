@@ -28,7 +28,7 @@ const BlogSchema = z
 			after:
 				after === undefined
 					? undefined
-					: afterAsNumber >= 0 && !Number.isNaN(afterAsNumber)
+					: afterAsNumber >= 0 && Number.isFinite(afterAsNumber)
 						? afterAsNumber
 						: undefined,
 		};

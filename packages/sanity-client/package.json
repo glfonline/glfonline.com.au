@@ -28,16 +28,14 @@
 		"fix:exports": "pnpm --dir ../.. exec knip --workspace packages/sanity-client --fix --fix-type exports --no-exit-code",
 		"fix:format": "biome format --write",
 		"fix:lint": "biome lint --write",
-		"generate": "graphql-codegen --config codegen.json && pnpm exec gql-tada generate output --tsconfig ./tsconfig.json && node -e \"const fs=require('node:fs');const p='src/graphql-env.d.ts';let s=fs.readFileSync(p,'utf8');s=s.replace(/^\\/\\* eslint-disable \\*\\/\\n?/,'').replace(/^\\/\\* prettier-ignore \\*\\/\\n?/,'');fs.writeFileSync(p,s);\" && pnpm run fix:format"
+		"generate": "pnpm --filter @glfonline/cms run generate:sanity-types"
 	},
 	"dependencies": {
-		"gql.tada": "catalog:",
-		"graphql": "catalog:"
+		"@sanity/client": "catalog:",
+		"groq": "3.99.0"
 	},
 	"devDependencies": {
 		"@glfonline/tsconfig": "workspace:^",
-		"@graphql-codegen/cli": "catalog:",
-		"@graphql-codegen/schema-ast": "catalog:",
 		"knip": "catalog:",
 		"tsdown": "catalog:",
 		"typescript": "catalog:"

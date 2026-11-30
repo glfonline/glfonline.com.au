@@ -26,11 +26,9 @@ const aboutSchema = z.object({
 });
 
 export async function loader() {
-	const res = await sanityClient(ABOUT_PAGE_QUERY, {
-		id: 'about',
-	});
+	const aboutPage = await sanityClient.fetch(ABOUT_PAGE_QUERY);
 
-	const { sections } = aboutSchema.parse(res.AboutPage);
+	const { sections } = aboutSchema.parse(aboutPage);
 	return data(
 		{
 			sections,

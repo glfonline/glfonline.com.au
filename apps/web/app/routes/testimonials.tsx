@@ -26,10 +26,8 @@ const testimonialsSchema = z.object({
 });
 
 export async function loader() {
-	const res = await sanityClient(TESTIMONIALS_PAGE_QUERY, {
-		id: 'testimonials',
-	});
-	const { testimonials, heroImage } = testimonialsSchema.parse(res.TestimonialsPage);
+	const testimonialsPage = await sanityClient.fetch(TESTIMONIALS_PAGE_QUERY);
+	const { testimonials, heroImage } = testimonialsSchema.parse(testimonialsPage);
 	return json(
 		{
 			heroImage,

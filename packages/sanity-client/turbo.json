@@ -10,7 +10,7 @@
 			"dependsOn": ["check:exports"]
 		},
 		"generate": {
-			"outputs": ["schema.graphql", "src/graphql-env.d.ts"]
+			"cache": false
 		},
 		"test:browser": {
 			"extends": false

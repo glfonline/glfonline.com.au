@@ -45,6 +45,9 @@ catalogs:
     '@sanity/asset-utils':
       specifier: ^2.3.0
       version: 2.3.0
+    '@sanity/client':
+      specifier: 8.9.0
+      version: 8.9.0
     '@sanity/image-url':
       specifier: ^2.1.1
       version: 2.1.1
@@ -462,22 +465,16 @@ importers:
 
   packages/sanity-client:
     dependencies:
-      gql.tada:
+      '@sanity/client':
         specifier: 'catalog:'
-        version: 1.11.4(graphql@16.14.2)(typescript@6.0.3)
-      graphql:
-        specifier: 'catalog:'
-        version: 16.14.2
+        version: 8.9.0(vitest@4.1.11)
+      groq:
+        specifier: 3.99.0
+        version: 3.99.0
     devDependencies:
       '@glfonline/tsconfig':
         specifier: workspace:^
         version: link:../tsconfig
-      '@graphql-codegen/cli':
-        specifier: 'catalog:'
-        version: 7.4.6(@types/node@26.6.5)(graphql@16.14.2)(typescript@6.0.3)
-      '@graphql-codegen/schema-ast':
-        specifier: 'catalog:'
-        version: 6.1.1(graphql@16.14.2)
       knip:
         specifier: 'catalog:'
         version: 6.41.0

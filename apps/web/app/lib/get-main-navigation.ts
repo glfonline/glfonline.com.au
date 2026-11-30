@@ -43,6 +43,6 @@ const mainNavigationSchema = z.object({
 });
 
 export async function getMainNavigation() {
-	const { MainNavigation } = await sanityClient(MAIN_NAVIGATION_QUERY);
-	return mainNavigationSchema.parse(MainNavigation);
+	const mainNavigation = await sanityClient.fetch(MAIN_NAVIGATION_QUERY);
+	return mainNavigationSchema.parse(mainNavigation);
 }

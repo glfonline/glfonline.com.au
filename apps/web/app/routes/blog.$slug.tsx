@@ -13,10 +13,10 @@ import { getSeoMeta } from '../seo';
 
 export async function loader({ params }: LoaderFunctionArgs) {
 	assert(isString(params.slug));
-	const { allPost } = await sanityClient(BLOG_POST_QUERY, {
+	const post = await sanityClient.fetch(BLOG_POST_QUERY, {
 		slug: params.slug,
 	});
-	const page = postSchema.parse(allPost[0]);
+	const page = postSchema.parse(post);
 	if (!page) notFound();
 	return json(
 		{
