@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { NavLink } from 'react-router';
 import { CHANTALE_PHONE, socialLinks } from '../lib/constants';
 import { useCartCount } from '../lib/use-cart';
+import { useClientOnlyMount } from '../lib/use-client-only-mount';
 import { useSearchHotkey } from '../lib/use-search-hotkey';
 import { ButtonLink } from './design-system/button-link';
 import { MegaMenu } from './mega-menu';
@@ -58,6 +59,7 @@ function TopNav() {
 
 function MainNav({ setOpen }: { setOpen: (open: boolean) => void }) {
 	const cartCount = useCartCount();
+	const isMounted = useClientOnlyMount();
 	const [isSearchOpen, setSearchOpen] = useState(false);
 	const toggleSearch = () => {
 		setSearchOpen((prev) => !prev);
@@ -92,7 +94,12 @@ function MainNav({ setOpen }: { setOpen: (open: boolean) => void }) {
 						</button>
 
 						{/* Search */}
-						<button className="ml-2 p-2 text-gray-600 hover:text-gray-800" onClick={toggleSearch} type="button">
+						<button
+							className="ml-2 p-2 text-gray-600 hover:text-gray-800"
+							disabled={!isMounted}
+							onClick={toggleSearch}
+							type="button"
+						>
 							<span className="sr-only">Search</span>
 							<MagnifyingGlassIcon aria-hidden="true" className="h-6 w-6" />
 						</button>
@@ -108,7 +115,12 @@ function MainNav({ setOpen }: { setOpen: (open: boolean) => void }) {
 						<div className="flex items-center gap-8 lg:ml-8">
 							<div className="flex">
 								<div className="hidden lg:flex">
-									<button className="-m-2 p-2 text-gray-600 hover:text-gray-800" onClick={toggleSearch} type="button">
+									<button
+										className="-m-2 p-2 text-gray-600 hover:text-gray-800"
+										disabled={!isMounted}
+										onClick={toggleSearch}
+										type="button"
+									>
 										<span className="sr-only">Search</span>
 										<MagnifyingGlassIcon aria-hidden="true" className="h-6 w-6" />
 									</button>
