@@ -3,14 +3,31 @@
 	"extends": ["//"],
 	"tasks": {
 		"build": {
-			"dependsOn": [],
+			"dependsOn": ["generate"],
 			"outputs": ["dist/**"]
+		},
+		"check:deps": {
+			"dependsOn": ["^check:deps", "generate"]
 		},
 		"check:types": {
 			"dependsOn": ["check:exports"]
 		},
+		"dev": {
+			"dependsOn": ["build"]
+		},
 		"generate": {
-			"outputs": ["schema.graphql", "src/graphql-env.d.ts"]
+			"cache": false,
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"$TURBO_ROOT$/apps/cms/desk/**",
+				"$TURBO_ROOT$/apps/cms/package.json",
+				"$TURBO_ROOT$/apps/cms/sanity.cli.ts",
+				"$TURBO_ROOT$/apps/cms/sanity.config.ts",
+				"$TURBO_ROOT$/apps/cms/schemas/**",
+				"$TURBO_ROOT$/apps/cms/utils/**",
+				"$TURBO_ROOT$/pnpm-lock.yaml",
+				"$TURBO_ROOT$/pnpm-workspace.yaml"
+			]
 		},
 		"test:browser": {
 			"extends": false

@@ -1,4 +1,4 @@
-import { GET_FAQS_PAGES, sanityClient } from '@glfonline/sanity-client';
+import { FAQ_PAGE_QUERY, sanityClient } from '@glfonline/sanity-client';
 import type { MetaFunction } from 'react-router';
 import { data as json, useLoaderData } from 'react-router';
 import invariant from 'tiny-invariant';
@@ -22,10 +22,7 @@ const faqSchema = z.object({
 });
 
 export async function loader() {
-	const res = await sanityClient(GET_FAQS_PAGES, {
-		id: 'faqs',
-	});
-	const faqPage = faqSchema.parse(res.FaqPage);
+	const faqPage = faqSchema.parse(await sanityClient.fetch(FAQ_PAGE_QUERY));
 
 	return json(
 		{

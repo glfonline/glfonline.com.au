@@ -1,4 +1,4 @@
-import { GET_THEME_PAGE, sanityClient } from '@glfonline/sanity-client';
+import { sanityClient, THEME_PAGE_QUERY } from '@glfonline/sanity-client';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 import { data as json, useLoaderData } from 'react-router';
 import { z } from 'zod';
@@ -33,10 +33,10 @@ const collectionSchema = z.object({
 export async function loader({ params }: LoaderFunctionArgs) {
 	const result = themeSchema.safeParse(params);
 	if (result.success) {
-		const { ThemePage } = await sanityClient(GET_THEME_PAGE, {
+		const themePage = await sanityClient.fetch(THEME_PAGE_QUERY, {
 			id: result.data.theme,
 		});
-		const collection = collectionSchema.parse(ThemePage);
+		const collection = collectionSchema.parse(themePage);
 		return json(
 			{
 				collection,

@@ -13,6 +13,9 @@
 		"check:types": {
 			"dependsOn": ["@glfonline/sanity-client#build", "@glfonline/shopify-client#build"]
 		},
+		"dev": {
+			"dependsOn": ["@glfonline/sanity-client#build"]
+		},
 		"test:browser": {
 			"dependsOn": ["@glfonline/sanity-client#build", "@glfonline/shopify-client#build"]
 		},

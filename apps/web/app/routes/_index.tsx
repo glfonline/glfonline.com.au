@@ -40,10 +40,8 @@ const homePageSchema = z.object({
 });
 
 export async function loader() {
-	const { HomePage } = await sanityClient(HOME_PAGE_QUERY, {
-		id: 'home',
-	});
-	return data(homePageSchema.parse(HomePage), {
+	const homePage = await sanityClient.fetch(HOME_PAGE_QUERY);
+	return data(homePageSchema.parse(homePage), {
 		headers: {
 			'Cache-Control': CACHE_SHORT,
 		},

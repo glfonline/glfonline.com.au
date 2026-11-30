@@ -33,6 +33,7 @@
 		"includes": [
 			"**",
 			"!**/src/graphql-env.d.ts",
+			"!packages/sanity-client/src/sanity.types.ts",
 			"!**/.cache",
 			"!**/.env",
 			"!**/.sanity",

@@ -13,7 +13,7 @@ export function ClientOnly({ children, fallback = null }: ClientOnlyProps) {
 
 const emptySubscribe = () => () => {};
 
-function useClientOnlyMount() {
+export function useClientOnlyMount() {
 	return useSyncExternalStore(
 		emptySubscribe,
 		() => true,

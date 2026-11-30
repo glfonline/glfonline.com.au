@@ -13,13 +13,13 @@
 		"clean": "pnpm clean:outputs && rm -rf node_modules",
 		"clean:outputs": "rm -rf .sanity && rm -rf .turbo && rm -rf dist",
 		"deploy": "pnpm run /^deploy:/",
-		"deploy:graphql": "sanity graphql deploy",
 		"deploy:studio": "sanity deploy",
 		"dev": "sanity dev",
 		"fix:deps": "pnpm --dir ../.. exec knip --workspace apps/cms --fix --fix-type dependencies --no-exit-code",
 		"fix:exports": "pnpm --dir ../.. exec knip --workspace apps/cms --fix --fix-type exports --no-exit-code",
 		"fix:format": "pnpm biome format --write",
 		"fix:lint": "pnpm biome lint --write",
+		"generate:sanity-types": "mkdir -p .cache && sanity schema extract --path .cache/sanity.schema.json --force && sanity typegen generate",
 		"start": "sanity start"
 	},
 	"dependencies": {

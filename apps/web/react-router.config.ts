@@ -7,16 +7,9 @@ import { sentryOnBuildEnd } from '@sentry/react-router';
 const STATIC_PRERENDER_PATHS = ['/contact', '/robots.txt'];
 
 async function getBlogSlugs() {
-	const { BLOG_PAGE_QUERY, BLOG_POSTS_COUNT_QUERY, sanityClient } = await import('@glfonline/sanity-client');
-	const { allPost: allPostIds } = await sanityClient(BLOG_POSTS_COUNT_QUERY);
-	const { allPost } = await sanityClient(BLOG_PAGE_QUERY, {
-		limit: allPostIds.length,
-		offset: 0,
-	});
-	return allPost.flatMap((post) => {
-		const slug = post.slug?.current;
-		return slug ? [slug] : [];
-	});
+	const { BLOG_SLUGS_QUERY, sanityClient } = await import('@glfonline/sanity-client');
+	const posts = await sanityClient.fetch(BLOG_SLUGS_QUERY);
+	return posts.flatMap(({ slug }) => (slug ? [slug] : []));
 }
 
 export default {

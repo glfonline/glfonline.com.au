@@ -1,8 +1,0 @@
-{
-	"schema": "https://zah69run.api.sanity.io/v1/graphql/production/default",
-	"generates": {
-		"./schema.graphql": {
-			"plugins": ["schema-ast"]
-		}
-	}
-}
