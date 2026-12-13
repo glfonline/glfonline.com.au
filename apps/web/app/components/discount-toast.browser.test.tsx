@@ -41,8 +41,8 @@ describe('DiscountToast (browser)', () => {
 
 		const toast = screen.getByRole('alertdialog');
 		await expect.element(toast).toBeVisible();
-		await expect.element(toast).toHaveTextContent('Discount code SUMMER 10% added');
-		await expect.element(toast).toHaveTextContent("It'll apply at checkout if your order is eligible.");
+		await expect.element(toast).toHaveTextContent('Discount code SUMMER 10% saved');
+		await expect.element(toast).toHaveTextContent('You’ll see it at checkout if it applies to your order.');
 		await expect.element(screen.getByRole('region', { name: NOTIFICATIONS_REGION_NAME })).toBeInTheDocument();
 		expect(getDiscountNoticeCode(document.cookie)).toBeUndefined();
 	});
@@ -95,6 +95,6 @@ describe('DiscountToast (browser)', () => {
 		await setNotice('LATER');
 		await userEvent.click(screen.getByRole('link', { name: 'Other page' }).element());
 
-		await expect.element(screen.getByRole('alertdialog')).toHaveTextContent('Discount code LATER added');
+		await expect.element(screen.getByRole('alertdialog')).toHaveTextContent('Discount code LATER saved');
 	});
 });

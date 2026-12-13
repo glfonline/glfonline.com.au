@@ -46,10 +46,10 @@ export function DiscountToast() {
 				>
 					<ToastContent className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
 						<Text className="break-words font-bold text-gray-900" slot="title">
-							Discount code {toast.content.code} added
+							Discount code {toast.content.code} saved
 						</Text>
 						<Text className="text-gray-600" slot="description">
-							It'll apply at checkout if your order is eligible.
+							You’ll see it at checkout if it applies to your order.
 						</Text>
 					</ToastContent>
 					<Button
