@@ -341,44 +341,4 @@ describe('createCart', () => {
 
 		expect(view.type).toBe('success');
 	});
-
-	it('applyDiscountCode() replaces the stored code and syncs an existing cart', async () => {
-		const session = createSessionStub([{ variantId: VARIANT_1, quantity: 2 }], ['OLD']);
-		const storefront = createStorefrontStub((variables) => {
-			expect(variables).toEqual({
-				input: { discountCodes: ['WELCOME'], lines: [{ merchandiseId: VARIANT_1, quantity: 2 }] },
-			});
-			return cartCreateSuccess([lineEdge(VARIANT_1, 2, 80)]);
-		});
-
-		await createCart({ session, storefront }).applyDiscountCode('WELCOME');
-
-		expect(session.discountCodes).toEqual(['WELCOME']);
-		expect(session.items).toEqual([{ variantId: VARIANT_1, quantity: 2 }]);
-	});
-
-	it('applyDiscountCode() stores the code for an empty cart without calling Shopify', async () => {
-		const session = createSessionStub([]);
-		const storefront = createStorefrontStub(() => {
-			throw new Error('should not call Shopify for an empty cart');
-		});
-
-		await createCart({ session, storefront }).applyDiscountCode('WELCOME');
-
-		expect(session.discountCodes).toEqual(['WELCOME']);
-	});
-
-	it('applyDiscountCode() keeps the code and cart when Shopify is unreachable', async () => {
-		const session = createSessionStub([{ variantId: VARIANT_1, quantity: 1 }]);
-		const storefront = createStorefrontStub(() => {
-			throw new Error('network down');
-		});
-
-		await expect(createCart({ session, storefront }).applyDiscountCode('WELCOME')).rejects.toThrow(
-			'Failed to create cart: network down',
-		);
-
-		expect(session.discountCodes).toEqual(['WELCOME']);
-		expect(session.items).toEqual([{ variantId: VARIANT_1, quantity: 1 }]);
-	});
 });

@@ -1,11 +1,8 @@
-import { captureException } from '@sentry/react-router';
 import type { LoaderFunctionArgs } from 'react-router';
 import { redirect } from 'react-router';
 import { CACHE_NONE } from '../lib/cache';
 import { commitCartSession, getSession } from '../lib/cart';
-import { createCart } from '../lib/cart-model';
 import { discountNoticeCookieFor } from '../lib/discount-notice';
-import { storefrontContext } from '../root';
 
 /** Shopify rejects discount codes longer than this. */
 const MAX_DISCOUNT_CODE_LENGTH = 255;
@@ -14,28 +11,25 @@ const MAX_DISCOUNT_CODE_LENGTH = 255;
  * Mirrors Shopify's `/discount/CODE` links so marketing emails can apply a code
  * on the headless storefront, then sends the visitor on to `?redirect=` (or `/`).
  */
-export async function loader({ context, params, request }: LoaderFunctionArgs) {
+export async function loader({ params, request }: LoaderFunctionArgs) {
 	const location = discountRedirectLocation(new URL(request.url));
-	const session = await getSession(request);
-
 	const code = params.code?.trim();
-	const isStorable = code !== undefined && code.length > 0 && code.length <= MAX_DISCOUNT_CODE_LENGTH;
-	if (isStorable) {
-		try {
-			await createCart({ session, storefront: context.get(storefrontContext) }).applyDiscountCode(code);
-		} catch (err) {
-			// A failed cart sync must not strand the visitor on an error page.
-			captureException(err, { extra: { discountCode: code } });
-		}
+	if (!code || code.length > MAX_DISCOUNT_CODE_LENGTH) {
+		return redirect(location, { headers: noStoreHeaders() });
 	}
 
-	const headers = await commitCartSession(session);
+	const session = await getSession(request);
+	session.setDiscountCodes([code]);
+
+	const headers = noStoreHeaders(await commitCartSession(session));
+	headers.append('Set-Cookie', discountNoticeCookieFor(code));
+	return redirect(location, { headers });
+}
+
+function noStoreHeaders(headers = new Headers()) {
 	headers.set('Cache-Control', CACHE_NONE);
 	headers.set('X-Robots-Tag', 'noindex');
-	// The code stays in the session even if Shopify failed, so it is still worth noticing.
-	if (isStorable) headers.append('Set-Cookie', discountNoticeCookieFor(code));
-
-	return redirect(location, { headers });
+	return headers;
 }
 
 /**

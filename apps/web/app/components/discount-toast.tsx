@@ -15,7 +15,6 @@ type DiscountNotice = { code: string };
 
 const DISCOUNT_TOAST_TIMEOUT_MS = 6000;
 
-/** Confirms a `/discount/:code` link once, after its redirect. */
 export function DiscountToast() {
 	const [queue] = useState(() => new ToastQueue<DiscountNotice>({ maxVisibleToasts: 1 }));
 	const { key: locationKey } = useLocation();
@@ -49,7 +48,7 @@ export function DiscountToast() {
 							Discount code {toast.content.code} saved
 						</Text>
 						<Text className="text-gray-600" slot="description">
-							We’ll add it to your order at checkout.
+							You’ll see if it applies at checkout.
 						</Text>
 					</ToastContent>
 					<Button

@@ -1,68 +1,15 @@
-import type { Storefront } from '@glfonline/shopify-client';
-import { captureException } from '@sentry/react-router';
 import { RouterContextProvider } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { edgeCacheControlFor } from '../lib/anonymous-cache';
 import { CACHE_NONE } from '../lib/cache';
 import type { CartItem } from '../lib/cart';
 import { getSession } from '../lib/cart';
 import { getDiscountNoticeCode } from '../lib/discount-notice';
-import { storefrontContext } from '../root';
 import { loader } from './discount.$code';
-
-vi.mock('@sentry/react-router', () => ({ captureException: vi.fn() }));
 
 const VARIANT_1 = 'gid://shopify/ProductVariant/1';
 
 const NOTICE_COOKIE_PATTERN = /^discount_notice=.*; Max-Age=60$/;
-
-const requestMock = vi.fn();
-
-function money(amount: number) {
-	return { amount, currencyCode: 'AUD' };
-}
-
-function cartCreateSuccess(items: Array<CartItem>) {
-	return {
-		cartCreate: {
-			cart: {
-				id: 'gid://shopify/Cart/1',
-				checkoutUrl: 'https://example.com/checkout',
-				lines: {
-					edges: items.map(({ variantId, quantity }) => ({
-						node: {
-							id: `gid://shopify/CartLine/${variantId}`,
-							quantity,
-							cost: {
-								amountPerQuantity: money(40),
-								compareAtAmountPerQuantity: null,
-								totalAmount: money(40 * quantity),
-							},
-							discountAllocations: [],
-							merchandise: {
-								id: variantId,
-								availableForSale: true,
-								currentlyNotInStock: false,
-								image: null,
-								price: money(40),
-								product: { id: 'gid://shopify/Product/1', handle: 'product', tags: [], title: 'Product' },
-								quantityAvailable: 10,
-								title: 'Variant',
-							},
-						},
-					})),
-				},
-				cost: {
-					subtotalAmount: money(40),
-					totalAmount: money(40),
-					totalDutyAmount: null,
-					totalTaxAmount: null,
-				},
-			},
-			userErrors: [],
-		},
-	};
-}
 
 /** Builds a `Cookie` header holding an existing session cart. */
 async function sessionCookieWith(items: Array<CartItem>, discountCodes: Array<string> = []) {
@@ -75,12 +22,10 @@ async function sessionCookieWith(items: Array<CartItem>, discountCodes: Array<st
 
 async function visit(path: string, init?: { cookie?: string; code?: string }) {
 	const url = new URL(path, 'https://www.glfonline.com.au');
-	const context = new RouterContextProvider();
-	context.set(storefrontContext, { request: requestMock } as Storefront);
 	const code = init?.code ?? decodeURIComponent(url.pathname.split('/')[2] ?? '');
 
 	const response = await loader({
-		context,
+		context: new RouterContextProvider(),
 		params: { code },
 		pattern: '/discount/:code',
 		request: new Request(url, { headers: init?.cookie ? { Cookie: init.cookie } : {} }),
@@ -110,22 +55,13 @@ function noticeFrom(response: Response) {
 }
 
 describe('discount.$code loader', () => {
-	beforeEach(() => {
-		requestMock.mockReset();
-		vi.mocked(captureException).mockClear();
-	});
-
-	it('applies the code to an existing cart and redirects home', async () => {
+	it('saves the code in an existing cart session and keeps its items', async () => {
 		const items = [{ quantity: 2, variantId: VARIANT_1 }];
-		requestMock.mockResolvedValueOnce(cartCreateSuccess(items));
 
 		const response = await visit('/discount/WELCOME', { cookie: await sessionCookieWith(items, ['OLD']) });
 
 		expect(response.status).toBe(302);
 		expect(response.headers.get('Location')).toBe('/');
-		expect(requestMock).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
-			input: { discountCodes: ['WELCOME'], lines: [{ merchandiseId: VARIANT_1, quantity: 2 }] },
-		});
 		expect(await sessionFrom(response)).toEqual({ discountCodes: ['WELCOME'], items });
 		expect(response.headers.getSetCookie()).toContain('cart_count=2; Path=/; SameSite=Lax');
 	});
@@ -134,8 +70,6 @@ describe('discount.$code loader', () => {
 		const response = await visit('/discount/WELCOME');
 
 		expect(response.headers.get('Location')).toBe('/');
-		// The session cart is sent to Shopify once it has lines.
-		expect(requestMock).not.toHaveBeenCalled();
 		expect(await sessionFrom(response)).toEqual({ discountCodes: ['WELCOME'], items: [] });
 	});
 
@@ -145,21 +79,6 @@ describe('discount.$code loader', () => {
 		expect(await sessionFrom(response)).toEqual({ discountCodes: ['SUMMER 10%'], items: [] });
 	});
 
-	it('still redirects and reports to Sentry when Shopify fails', async () => {
-		const items = [{ quantity: 1, variantId: VARIANT_1 }];
-		requestMock.mockRejectedValueOnce(new Error('network down'));
-
-		const response = await visit('/discount/WELCOME?redirect=/cart', { cookie: await sessionCookieWith(items) });
-
-		expect(response.status).toBe(302);
-		expect(response.headers.get('Location')).toBe('/cart');
-		expect(captureException).toHaveBeenCalledExactlyOnceWith(new Error('Failed to create cart: network down'), {
-			extra: { discountCode: 'WELCOME' },
-		});
-		// The code is kept so the next cart read can apply it.
-		expect(await sessionFrom(response)).toEqual({ discountCodes: ['WELCOME'], items });
-	});
-
 	it('sets a one-time notice for the stored code', async () => {
 		const response = await visit('/discount/SUMMER%2010%25');
 
@@ -167,25 +86,15 @@ describe('discount.$code loader', () => {
 		expect(response.headers.getSetCookie()).toContainEqual(expect.stringMatching(NOTICE_COOKIE_PATTERN));
 	});
 
-	it('still sets the notice when Shopify fails, because the code is kept', async () => {
-		requestMock.mockRejectedValueOnce(new Error('network down'));
-
-		const response = await visit('/discount/WELCOME', {
-			cookie: await sessionCookieWith([{ quantity: 1, variantId: VARIANT_1 }]),
-		});
-
-		expect(noticeFrom(response)).toBe('WELCOME');
-	});
-
 	it.each([
 		['blank', '   '],
 		['too long', 'A'.repeat(256)],
-	])('neither stores nor notices a %s code', async (_, code) => {
+	])('redirects a %s code without setting cookies', async (_, code) => {
 		const response = await visit('/discount/x', { code });
 
+		expect(response.status).toBe(302);
 		expect(response.headers.get('Location')).toBe('/');
-		expect(await sessionFrom(response)).toEqual({ discountCodes: [], items: [] });
-		expect(noticeFrom(response)).toBeUndefined();
+		expect(response.headers.get('Set-Cookie')).toBeNull();
 	});
 
 	it('is never cached', async () => {

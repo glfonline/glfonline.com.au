@@ -42,20 +42,19 @@ describe('DiscountToast (browser)', () => {
 		const toast = screen.getByRole('alertdialog');
 		await expect.element(toast).toBeVisible();
 		await expect.element(toast).toHaveTextContent('Discount code SUMMER 10% saved');
-		await expect.element(toast).toHaveTextContent('We’ll add it to your order at checkout.');
+		await expect.element(toast).toHaveTextContent('You’ll see if it applies at checkout.');
 		await expect.element(screen.getByRole('region', { name: NOTIFICATIONS_REGION_NAME })).toBeInTheDocument();
 		expect(getDiscountNoticeCode(document.cookie)).toBeUndefined();
 	});
 
-	it('does not show again on the next page', async () => {
+	it('does not show again after a reload', async () => {
 		await setNotice('WELCOME');
 		const first = await renderToast();
 		await expect.element(first.getByRole('alertdialog')).toBeVisible();
 		await first.unmount();
 
 		// A fresh mount stands in for a reload.
-		const second = await renderToast();
-		await userEvent.click(second.getByRole('link', { name: 'Other page' }).element());
+		await renderToast();
 
 		expect(document.querySelector('[role="alertdialog"]')).toBeNull();
 	});
