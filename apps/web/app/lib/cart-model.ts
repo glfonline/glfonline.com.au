@@ -57,8 +57,11 @@ export function createCart(opts: { storefront: CartStorefront; session: CartSess
 				return { type: 'empty' };
 			}
 
+			const discountCodes = await session.getDiscountCodes();
 			const json = await storefront.request(CREATE_CART_MUTATION, {
 				input: {
+					// Unknown or expired codes are accepted and reported as not applicable, not as user errors.
+					...(discountCodes.length > 0 && { discountCodes }),
 					lines: items.map((item) => ({
 						merchandiseId: item.variantId,
 						quantity: item.quantity,

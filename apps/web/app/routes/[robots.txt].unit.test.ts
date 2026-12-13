@@ -7,6 +7,7 @@ describe('robots.txt loader', () => {
 		const body = await response.text();
 
 		expect(body).toContain('Disallow: /cart');
+		expect(body).toContain('Disallow: /discount/');
 		expect(body).toContain('Disallow: /*/collections/*?after=');
 		expect(body).toContain('Disallow: /*/collections/*&after=');
 		expect(body).toContain('Disallow: /*/collections/*?sort=');

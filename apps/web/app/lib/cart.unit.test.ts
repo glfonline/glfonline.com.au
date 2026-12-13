@@ -11,6 +11,8 @@ describe('commitCartSession', () => {
 				{ quantity: 3, variantId: 'gid://shopify/ProductVariant/2' },
 			],
 			setCart() {},
+			getDiscountCodes: async () => [],
+			setDiscountCodes() {},
 		});
 
 		expect(headers.get('Set-Cookie')).toContain('cart_count=5; Path=/; SameSite=Lax');

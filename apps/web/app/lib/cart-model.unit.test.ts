@@ -8,16 +8,27 @@ import { createCart } from './cart-model';
  * Minimal in-memory session matching the shape `createCart` reads/writes,
  * backed by a mutable array so reconcile behavior can be asserted directly.
  */
-function createSessionStub(initial: Array<CartItem> = []): CartSession & { readonly items: Array<CartItem> } {
+function createSessionStub(
+	initial: Array<CartItem> = [],
+	initialDiscountCodes: Array<string> = [],
+): CartSession & { readonly items: Array<CartItem>; readonly discountCodes: Array<string> } {
 	let items = [...initial];
+	let discountCodes = [...initialDiscountCodes];
 	return {
 		commitSession: async () => 'cookie',
 		getCart: async () => items,
 		setCart(next) {
 			items = next;
 		},
+		getDiscountCodes: async () => discountCodes,
+		setDiscountCodes(next) {
+			discountCodes = next;
+		},
 		get items() {
 			return items;
+		},
+		get discountCodes() {
+			return discountCodes;
 		},
 	};
 }
@@ -315,5 +326,19 @@ describe('createCart', () => {
 		if (view.type !== 'success') throw new Error('expected success');
 		expect(view.cart.lines.edges.map((edge) => edge.node.merchandise.id)).toEqual([VARIANT_1, VARIANT_2]);
 		expect(view.linesDisplay.map((display) => display.pricePerUnit)).toEqual([50, 30]);
+	});
+
+	it('read() sends stored discount codes with the cart lines', async () => {
+		const session = createSessionStub([{ variantId: VARIANT_1, quantity: 1 }], ['WELCOME']);
+		const storefront = createStorefrontStub((variables) => {
+			expect(variables).toEqual({
+				input: { discountCodes: ['WELCOME'], lines: [{ merchandiseId: VARIANT_1, quantity: 1 }] },
+			});
+			return cartCreateSuccess([lineEdge(VARIANT_1, 1, 40)]);
+		});
+
+		const view = await createCart({ session, storefront }).read();
+
+		expect(view.type).toBe('success');
 	});
 });
