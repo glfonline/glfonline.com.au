@@ -26,6 +26,7 @@ export type CartModel = {
 	add(variantId: string, quantity: number): Promise<void>;
 	setQuantity(variantId: string, quantity: number): Promise<void>;
 	remove(variantId: string): Promise<void>;
+	applyDiscountCode(code: string): Promise<void>;
 };
 
 function sortCartLinesByItemOrder(cart: Cart, items: Array<CartItem>): Cart {
@@ -57,8 +58,11 @@ export function createCart(opts: { storefront: CartStorefront; session: CartSess
 				return { type: 'empty' };
 			}
 
+			const discountCodes = await session.getDiscountCodes();
 			const json = await storefront.request(CREATE_CART_MUTATION, {
 				input: {
+					// Unknown or expired codes are accepted and reported as not applicable, not as user errors.
+					...(discountCodes.length > 0 && { discountCodes }),
 					lines: items.map((item) => ({
 						merchandiseId: item.variantId,
 						quantity: item.quantity,
@@ -142,6 +146,19 @@ export function createCart(opts: { storefront: CartStorefront; session: CartSess
 		async remove(variantId) {
 			const items = await session.getCart();
 			await write(removeCartItem(items, variantId));
+		},
+
+		/**
+		 * Replaces the stored discount code, matching Shopify's `/discount/CODE`
+		 * links. An empty cart only stores the code; it is sent with the first
+		 * `cartCreate` once the visitor adds an item.
+		 */
+		async applyDiscountCode(code) {
+			session.setDiscountCodes([code]);
+			const items = await session.getCart();
+			if (items.length > 0) {
+				await write(items);
+			}
 		},
 	};
 }

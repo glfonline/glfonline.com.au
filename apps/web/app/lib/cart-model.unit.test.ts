@@ -8,16 +8,27 @@ import { createCart } from './cart-model';
  * Minimal in-memory session matching the shape `createCart` reads/writes,
  * backed by a mutable array so reconcile behavior can be asserted directly.
  */
-function createSessionStub(initial: Array<CartItem> = []): CartSession & { readonly items: Array<CartItem> } {
+function createSessionStub(
+	initial: Array<CartItem> = [],
+	initialDiscountCodes: Array<string> = [],
+): CartSession & { readonly items: Array<CartItem>; readonly discountCodes: Array<string> } {
 	let items = [...initial];
+	let discountCodes = [...initialDiscountCodes];
 	return {
 		commitSession: async () => 'cookie',
 		getCart: async () => items,
 		setCart(next) {
 			items = next;
 		},
+		getDiscountCodes: async () => discountCodes,
+		setDiscountCodes(next) {
+			discountCodes = next;
+		},
 		get items() {
 			return items;
+		},
+		get discountCodes() {
+			return discountCodes;
 		},
 	};
 }
@@ -315,5 +326,59 @@ describe('createCart', () => {
 		if (view.type !== 'success') throw new Error('expected success');
 		expect(view.cart.lines.edges.map((edge) => edge.node.merchandise.id)).toEqual([VARIANT_1, VARIANT_2]);
 		expect(view.linesDisplay.map((display) => display.pricePerUnit)).toEqual([50, 30]);
+	});
+
+	it('read() sends stored discount codes with the cart lines', async () => {
+		const session = createSessionStub([{ variantId: VARIANT_1, quantity: 1 }], ['WELCOME']);
+		const storefront = createStorefrontStub((variables) => {
+			expect(variables).toEqual({
+				input: { discountCodes: ['WELCOME'], lines: [{ merchandiseId: VARIANT_1, quantity: 1 }] },
+			});
+			return cartCreateSuccess([lineEdge(VARIANT_1, 1, 40)]);
+		});
+
+		const view = await createCart({ session, storefront }).read();
+
+		expect(view.type).toBe('success');
+	});
+
+	it('applyDiscountCode() replaces the stored code and syncs an existing cart', async () => {
+		const session = createSessionStub([{ variantId: VARIANT_1, quantity: 2 }], ['OLD']);
+		const storefront = createStorefrontStub((variables) => {
+			expect(variables).toEqual({
+				input: { discountCodes: ['WELCOME'], lines: [{ merchandiseId: VARIANT_1, quantity: 2 }] },
+			});
+			return cartCreateSuccess([lineEdge(VARIANT_1, 2, 80)]);
+		});
+
+		await createCart({ session, storefront }).applyDiscountCode('WELCOME');
+
+		expect(session.discountCodes).toEqual(['WELCOME']);
+		expect(session.items).toEqual([{ variantId: VARIANT_1, quantity: 2 }]);
+	});
+
+	it('applyDiscountCode() stores the code for an empty cart without calling Shopify', async () => {
+		const session = createSessionStub([]);
+		const storefront = createStorefrontStub(() => {
+			throw new Error('should not call Shopify for an empty cart');
+		});
+
+		await createCart({ session, storefront }).applyDiscountCode('WELCOME');
+
+		expect(session.discountCodes).toEqual(['WELCOME']);
+	});
+
+	it('applyDiscountCode() keeps the code and cart when Shopify is unreachable', async () => {
+		const session = createSessionStub([{ variantId: VARIANT_1, quantity: 1 }]);
+		const storefront = createStorefrontStub(() => {
+			throw new Error('network down');
+		});
+
+		await expect(createCart({ session, storefront }).applyDiscountCode('WELCOME')).rejects.toThrow(
+			'Failed to create cart: network down',
+		);
+
+		expect(session.discountCodes).toEqual(['WELCOME']);
+		expect(session.items).toEqual([{ variantId: VARIANT_1, quantity: 1 }]);
 	});
 });

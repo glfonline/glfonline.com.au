@@ -22,6 +22,8 @@ function robotsTxtData({ url }: { url?: string }) {
 	return dedent`
 		User-agent: *
 		Disallow: /cart
+		# Discount links only set a cart cookie and redirect.
+		Disallow: /discount/
 		# Cursor pagination and sorting on collection pages produce an unbounded
 		# URL space; the sitemap already covers product discovery. Scoped to
 		# /collections/ only: blog pagination also uses ?after= and must stay

@@ -11,6 +11,8 @@ export type CartSession = {
 	commitSession(): Promise<string>;
 	getCart(): Promise<Array<CartItem>>;
 	setCart(cart: Array<CartItem>): void;
+	getDiscountCodes(): Promise<Array<string>>;
+	setDiscountCodes(codes: Array<string>): void;
 };
 
 // Delay session storage creation so unrelated routes can prerender.
@@ -34,6 +36,7 @@ function getSessionStorage() {
 }
 
 const cartSessionKey = 'cart';
+const discountCodesSessionKey = 'discountCodes';
 
 /** Commits the session and its readable cart count together. */
 export async function commitCartSession(session: CartSession): Promise<Headers> {
@@ -63,6 +66,16 @@ export async function getSession(input: Request | string | null | undefined): Pr
 
 		setCart(cart: Array<CartItem>) {
 			session.set(cartSessionKey, JSON.stringify(cart));
+		},
+
+		// Shopify carts are recreated from the session on every read, so codes live here too.
+		async getDiscountCodes(): Promise<Array<string>> {
+			const codes: unknown = JSON.parse(session.get(discountCodesSessionKey) || '[]');
+			return Array.isArray(codes) ? codes.filter((code): code is string => typeof code === 'string') : [];
+		},
+
+		setDiscountCodes(codes: Array<string>) {
+			session.set(discountCodesSessionKey, JSON.stringify(codes));
 		},
 	};
 }
