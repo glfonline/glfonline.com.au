@@ -49,7 +49,7 @@ export function DiscountToast() {
 							Discount code {toast.content.code} saved
 						</Text>
 						<Text className="text-gray-600" slot="description">
-							You’ll see it at checkout if it applies to your order.
+							We’ll add it to your order at checkout.
 						</Text>
 					</ToastContent>
 					<Button

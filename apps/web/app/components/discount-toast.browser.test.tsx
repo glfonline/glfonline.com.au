@@ -42,7 +42,7 @@ describe('DiscountToast (browser)', () => {
 		const toast = screen.getByRole('alertdialog');
 		await expect.element(toast).toBeVisible();
 		await expect.element(toast).toHaveTextContent('Discount code SUMMER 10% saved');
-		await expect.element(toast).toHaveTextContent('You’ll see it at checkout if it applies to your order.');
+		await expect.element(toast).toHaveTextContent('We’ll add it to your order at checkout.');
 		await expect.element(screen.getByRole('region', { name: NOTIFICATIONS_REGION_NAME })).toBeInTheDocument();
 		expect(getDiscountNoticeCode(document.cookie)).toBeUndefined();
 	});
