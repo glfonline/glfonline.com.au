@@ -4,6 +4,7 @@ import { redirect } from 'react-router';
 import { CACHE_NONE } from '../lib/cache';
 import { commitCartSession, getSession } from '../lib/cart';
 import { createCart } from '../lib/cart-model';
+import { discountNoticeCookieFor } from '../lib/discount-notice';
 import { storefrontContext } from '../root';
 
 /** Shopify rejects discount codes longer than this. */
@@ -18,7 +19,8 @@ export async function loader({ context, params, request }: LoaderFunctionArgs) {
 	const session = await getSession(request);
 
 	const code = params.code?.trim();
-	if (code && code.length <= MAX_DISCOUNT_CODE_LENGTH) {
+	const isStorable = code !== undefined && code.length > 0 && code.length <= MAX_DISCOUNT_CODE_LENGTH;
+	if (isStorable) {
 		try {
 			await createCart({ session, storefront: context.get(storefrontContext) }).applyDiscountCode(code);
 		} catch (err) {
@@ -30,6 +32,8 @@ export async function loader({ context, params, request }: LoaderFunctionArgs) {
 	const headers = await commitCartSession(session);
 	headers.set('Cache-Control', CACHE_NONE);
 	headers.set('X-Robots-Tag', 'noindex');
+	// The code stays in the session even if Shopify failed, so it is still worth noticing.
+	if (isStorable) headers.append('Set-Cookie', discountNoticeCookieFor(code));
 
 	return redirect(location, { headers });
 }

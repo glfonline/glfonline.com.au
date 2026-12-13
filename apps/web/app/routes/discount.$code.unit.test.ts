@@ -6,12 +6,15 @@ import { edgeCacheControlFor } from '../lib/anonymous-cache';
 import { CACHE_NONE } from '../lib/cache';
 import type { CartItem } from '../lib/cart';
 import { getSession } from '../lib/cart';
+import { getDiscountNoticeCode } from '../lib/discount-notice';
 import { storefrontContext } from '../root';
 import { loader } from './discount.$code';
 
 vi.mock('@sentry/react-router', () => ({ captureException: vi.fn() }));
 
 const VARIANT_1 = 'gid://shopify/ProductVariant/1';
+
+const NOTICE_COOKIE_PATTERN = /^discount_notice=.*; Max-Age=60$/;
 
 const requestMock = vi.fn();
 
@@ -97,6 +100,15 @@ async function sessionFrom(response: Response) {
 	return { discountCodes: await session.getDiscountCodes(), items: await session.getCart() };
 }
 
+/** The code the browser will show a one-time notice for, if any. */
+function noticeFrom(response: Response) {
+	const noticeCookie = response.headers
+		.getSetCookie()
+		.find((cookie) => cookie.startsWith('discount_notice='))
+		?.split(';')[0];
+	return noticeCookie === undefined ? undefined : getDiscountNoticeCode(noticeCookie);
+}
+
 describe('discount.$code loader', () => {
 	beforeEach(() => {
 		requestMock.mockReset();
@@ -146,6 +158,34 @@ describe('discount.$code loader', () => {
 		});
 		// The code is kept so the next cart read can apply it.
 		expect(await sessionFrom(response)).toEqual({ discountCodes: ['WELCOME'], items });
+	});
+
+	it('sets a one-time notice for the stored code', async () => {
+		const response = await visit('/discount/SUMMER%2010%25');
+
+		expect(noticeFrom(response)).toBe('SUMMER 10%');
+		expect(response.headers.getSetCookie()).toContainEqual(expect.stringMatching(NOTICE_COOKIE_PATTERN));
+	});
+
+	it('still sets the notice when Shopify fails, because the code is kept', async () => {
+		requestMock.mockRejectedValueOnce(new Error('network down'));
+
+		const response = await visit('/discount/WELCOME', {
+			cookie: await sessionCookieWith([{ quantity: 1, variantId: VARIANT_1 }]),
+		});
+
+		expect(noticeFrom(response)).toBe('WELCOME');
+	});
+
+	it.each([
+		['blank', '   '],
+		['too long', 'A'.repeat(256)],
+	])('neither stores nor notices a %s code', async (_, code) => {
+		const response = await visit('/discount/x', { code });
+
+		expect(response.headers.get('Location')).toBe('/');
+		expect(await sessionFrom(response)).toEqual({ discountCodes: [], items: [] });
+		expect(noticeFrom(response)).toBeUndefined();
 	});
 
 	it('is never cached', async () => {

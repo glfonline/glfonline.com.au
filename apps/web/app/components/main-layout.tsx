@@ -1,4 +1,5 @@
 import { CartDrawer } from './cart-drawer';
+import { DiscountToast } from './discount-toast';
 import { Footer } from './footer';
 import { Header } from './header';
 
@@ -13,6 +14,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
 			</a>
 			<Header />
 			<CartDrawer />
+			<DiscountToast />
 			<main className="mx-auto w-full max-w-7xl flex-1 scroll-mt-24 bg-white" id="main-content">
 				{children}
 			</main>
