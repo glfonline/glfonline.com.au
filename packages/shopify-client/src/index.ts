@@ -20,3 +20,4 @@ export {
 	type Storefront,
 	type StorefrontConfig,
 } from './storefront';
+export { SHOPIFY_API_VERSION } from './version';
