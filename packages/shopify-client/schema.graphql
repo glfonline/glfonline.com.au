@@ -34,6 +34,11 @@ directive @inContext(
 	buyer: BuyerInput
 
 	"""
+	The channel ID used for context. Overrides the channel from API credentials.
+	"""
+	channelId: ID
+
+	"""
 	The country code for context. For example, `CA`.
 	"""
 	country: CountryCode
@@ -47,6 +52,11 @@ directive @inContext(
 	The identifier of the customer's preferred location.
 	"""
 	preferredLocationId: ID
+
+	"""
+	The visitor's consent preferences for data processing purposes.
+	"""
+	visitorConsent: VisitorConsent
 ) on MUTATION | QUERY
 
 "A version of the Shopify API. Each version has a unique handle in date-based format (YYYY-MM) or `unstable` for the development version.\n\nShopify guarantees supported versions are stable. Unsupported versions include unstable and release candidate versions. Use the [`publicApiVersions`](https://shopify.dev/docs/api/storefront/current/queries/publicApiVersions) query to retrieve all available versions. Learn more about [Shopify API versioning](https://shopify.dev/docs/api/usage/versioning).\n"
@@ -297,7 +307,7 @@ type Article implements HasMetafields & Node & OnlineStorePublishable & Trackabl
 	"""
 	seo: SEO
 
-	"A categorization that a article can be tagged with.\n"
+	"A categorization that an article can be tagged with.\n"
 	tags: [String!]!
 
 	"""
@@ -387,6 +397,11 @@ enum ArticleSortKeys {
 	BLOG_TITLE
 
 	"""
+	Sort by the `created_at` value.
+	"""
+	CREATED_AT
+
+	"""
 	Sort by the `id` value.
 	"""
 	ID
@@ -460,6 +475,34 @@ type AutomaticDiscountApplication implements DiscountApplication {
 	value: PricingValue!
 }
 
+"Captures the intent of a discount source at the time it was applied to a cart.\nThis includes the discount value, how it's allocated across entitled items, and\nwhich line types it targets.\n\nThe actual discounted amounts on specific cart lines are represented by [`CartDiscountAllocation`](https://shopify.dev/docs/api/storefront/current/interfaces/CartDiscountAllocation)\nobjects, which reference this application.\n"
+interface BaseCartDiscountApplication {
+	"""
+	The method by which the discount's value is allocated to its entitled items.
+	"""
+	allocationMethod: DiscountApplicationAllocationMethod!
+
+	"""
+	Which lines of targetType that the discount is allocated over.
+	"""
+	targetSelection: DiscountApplicationTargetSelection!
+
+	"""
+	The type of line that the discount is applicable towards.
+	"""
+	targetType: DiscountApplicationTargetType!
+
+	"""
+	The total amount allocated by this discount application across all entitled items.
+	"""
+	totalAllocatedAmount: MoneyV2!
+
+	"""
+	The value of the discount application.
+	"""
+	value: PricingValue!
+}
+
 "Defines the shared fields for items in a shopping cart. Implemented by [`CartLine`](https://shopify.dev/docs/api/storefront/current/objects/CartLine) for individual merchandise and [`ComponentizableCartLine`](https://shopify.dev/docs/api/storefront/current/objects/ComponentizableCartLine) for grouped merchandise like bundles.\n\nEach implementation includes the merchandise being purchased, quantity, cost breakdown, applied discounts, custom attributes, and any associated [`SellingPlan`](https://shopify.dev/docs/api/storefront/current/objects/SellingPlan).\n"
 interface BaseCartLine implements Node {
 	"""
@@ -485,7 +528,12 @@ interface BaseCartLine implements Node {
 	"""
 	The discounts that have been applied to the cart line.
 	"""
-	discountAllocations: [CartDiscountAllocation!]!
+	discountAllocations(
+		"""
+		When true, returns only line-level (product) discount allocations. When false, returns all discount allocations including order-level discounts.
+		"""
+		lineLevelOnly: Boolean = true
+	): [CartDiscountAllocation!]!
 
 	"""
 	The estimated cost of the merchandise that the buyer will pay for at checkout. The estimated costs are subject to change and changes will be reflected at checkout.
@@ -511,6 +559,11 @@ interface BaseCartLine implements Node {
 	The selling plan associated with the cart line and the effect that each selling plan has on variants when they're purchased.
 	"""
 	sellingPlanAllocation: SellingPlanAllocation
+
+	"""
+	A stable identifier for the line matching the value exposed in Liquid via the `view_key` filter and accepted as input on `cartLinesUpdate` and `cartLinesRemove`.
+	"""
+	viewKey: String
 }
 
 "An auto-generated type for paginating through multiple BaseCartLines.\n"
@@ -599,6 +652,11 @@ type Blog implements HasMetafields & Node & OnlineStorePublishable {
 	"""
 	authors: [ArticleAuthor!]!
 
+	"""
+	The date and time when the blog was created.
+	"""
+	createdAt: DateTime!
+
 	"A human-friendly unique string for the Blog automatically generated from its title.\n"
 	handle: String!
 
@@ -645,7 +703,7 @@ type Blog implements HasMetafields & Node & OnlineStorePublishable {
 	seo: SEO
 
 	"""
-	The blogs’s title.
+	The blog’s title.
 	"""
 	title: String!
 }
@@ -858,7 +916,7 @@ type Cart implements HasMetafields & Node {
 	"""
 	delivery: CartDelivery!
 
-	"The delivery groups available for the cart, based on the buyer identity default\ndelivery address preference or the default address of the logged-in customer.\n"
+	"The delivery groups available for the cart, including its local pickup groups.\nA shipping group's address is based on the buyer identity default delivery address preference or the default address of the logged-in customer.\n"
 	deliveryGroups(
 		"""
 		Returns the elements that come after the specified cursor.
@@ -896,6 +954,11 @@ type Cart implements HasMetafields & Node {
 		@deprecated(
 			reason: "Use `cart.lines[].discountAllocations(lineLevelOnly: false)` and `cart.deliveryGroups[].discountAllocations` instead."
 		)
+
+	"""
+	The discount applications applied to the cart.
+	"""
+	discountApplications: [BaseCartDiscountApplication!]!
 
 	"""
 	The case-insensitive discount codes that the customer added at checkout.
@@ -993,7 +1056,7 @@ union CartAddress = CartDeliveryAddress
 "Specifies a delivery address for a cart. Provide either a [`deliveryAddress`](https://shopify.dev/docs/api/storefront/current/input-objects/CartAddressInput#fields-deliveryAddress) with full address details, or a [`copyFromCustomerAddressId`](https://shopify.dev/docs/api/storefront/current/input-objects/CartAddressInput#fields-copyFromCustomerAddressId) to copy from an existing customer address. Used by [`CartSelectableAddressInput`](https://shopify.dev/docs/api/storefront/current/input-objects/CartSelectableAddressInput) and [`CartSelectableAddressUpdateInput`](https://shopify.dev/docs/api/storefront/current/input-objects/CartSelectableAddressUpdateInput).\n"
 input CartAddressInput {
 	"""
-	Copies details from the customer address to an address on this cart.
+	Copies details from the customer address to an address on this cart. The address is copied as-is, regardless of `validationStrategy`. Validation can be requested on later delivery address updates and always occurs in checkout.
 	"""
 	copyFromCustomerAddressId: ID
 
@@ -1036,6 +1099,11 @@ type CartAutomaticDiscountAllocation implements CartDiscountAllocation {
 	discountedAmount: MoneyV2!
 
 	"""
+	The discount application that created this allocation, with corrected value semantics.
+	"""
+	sourceDiscountApplication: BaseCartDiscountApplication!
+
+	"""
 	The type of line that the discount is applicable towards.
 	"""
 	targetType: DiscountApplicationTargetType!
@@ -1044,6 +1112,41 @@ type CartAutomaticDiscountAllocation implements CartDiscountAllocation {
 	The title of the allocated discount.
 	"""
 	title: String!
+}
+
+"""
+The discount application automatically applied based on prerequisites.
+"""
+type CartAutomaticDiscountApplication implements BaseCartDiscountApplication {
+	"""
+	The method by which the discount's value is allocated to its entitled items.
+	"""
+	allocationMethod: DiscountApplicationAllocationMethod!
+
+	"""
+	Which lines of targetType that the discount is allocated over.
+	"""
+	targetSelection: DiscountApplicationTargetSelection!
+
+	"""
+	The type of line that the discount is applicable towards.
+	"""
+	targetType: DiscountApplicationTargetType!
+
+	"""
+	The title of the discount.
+	"""
+	title: String!
+
+	"""
+	The total amount allocated by this discount application across all entitled items.
+	"""
+	totalAllocatedAmount: MoneyV2!
+
+	"""
+	The value of the discount application.
+	"""
+	value: PricingValue!
 }
 
 """
@@ -1157,6 +1260,26 @@ enum CartCardSource {
 	SAVED_CREDIT_CARD
 }
 
+"""
+Return type for `cartClone` mutation.
+"""
+type CartClonePayload {
+	"""
+	The newly created cart without PII. This is a different cart from the source.
+	"""
+	cart: Cart
+
+	"""
+	The list of errors that occurred from executing the mutation.
+	"""
+	userErrors: [CartUserError!]!
+
+	"""
+	A list of warnings that occurred during the mutation.
+	"""
+	warnings: [CartWarning!]!
+}
+
 "A discount allocation applied to a cart line when a customer enters a [discount code](https://help.shopify.com/manual/discounts/discount-methods/discount-codes).\n"
 type CartCodeDiscountAllocation implements CartDiscountAllocation {
 	"""
@@ -1175,9 +1298,49 @@ type CartCodeDiscountAllocation implements CartDiscountAllocation {
 	discountedAmount: MoneyV2!
 
 	"""
+	The discount application that created this allocation, with corrected value semantics.
+	"""
+	sourceDiscountApplication: BaseCartDiscountApplication!
+
+	"""
 	The type of line that the discount is applicable towards.
 	"""
 	targetType: DiscountApplicationTargetType!
+}
+
+"""
+The discount application applied using a discount code.
+"""
+type CartCodeDiscountApplication implements BaseCartDiscountApplication {
+	"""
+	The method by which the discount's value is allocated to its entitled items.
+	"""
+	allocationMethod: DiscountApplicationAllocationMethod!
+
+	"""
+	The code used to apply the discount.
+	"""
+	code: String!
+
+	"""
+	Which lines of targetType that the discount is allocated over.
+	"""
+	targetSelection: DiscountApplicationTargetSelection!
+
+	"""
+	The type of line that the discount is applicable towards.
+	"""
+	targetType: DiscountApplicationTargetType!
+
+	"""
+	The total amount allocated by this discount application across all entitled items.
+	"""
+	totalAllocatedAmount: MoneyV2!
+
+	"""
+	The value of the discount application.
+	"""
+	value: PricingValue!
 }
 
 """
@@ -1359,6 +1522,11 @@ type CartCustomDiscountAllocation implements CartDiscountAllocation {
 	discountedAmount: MoneyV2!
 
 	"""
+	The discount application that created this allocation, with corrected value semantics.
+	"""
+	sourceDiscountApplication: BaseCartDiscountApplication!
+
+	"""
 	The type of line that the discount is applicable towards.
 	"""
 	targetType: DiscountApplicationTargetType!
@@ -1367,6 +1535,41 @@ type CartCustomDiscountAllocation implements CartDiscountAllocation {
 	The title of the allocated discount.
 	"""
 	title: String!
+}
+
+"""
+The discount application applied by a custom script or function.
+"""
+type CartCustomDiscountApplication implements BaseCartDiscountApplication {
+	"""
+	The method by which the discount's value is allocated to its entitled items.
+	"""
+	allocationMethod: DiscountApplicationAllocationMethod!
+
+	"""
+	Which lines of targetType that the discount is allocated over.
+	"""
+	targetSelection: DiscountApplicationTargetSelection!
+
+	"""
+	The type of line that the discount is applicable towards.
+	"""
+	targetType: DiscountApplicationTargetType!
+
+	"""
+	The title of the discount.
+	"""
+	title: String!
+
+	"""
+	The total amount allocated by this discount application across all entitled items.
+	"""
+	totalAllocatedAmount: MoneyV2!
+
+	"""
+	The value of the discount application.
+	"""
+	value: PricingValue!
 }
 
 "The delivery properties of the cart.\n"
@@ -1550,6 +1753,26 @@ type CartDeliveryAddressesRemovePayload {
 }
 
 """
+Return type for `cartDeliveryAddressesReplace` mutation.
+"""
+type CartDeliveryAddressesReplacePayload {
+	"""
+	The updated cart.
+	"""
+	cart: Cart
+
+	"""
+	The list of errors that occurred from executing the mutation.
+	"""
+	userErrors: [CartUserError!]!
+
+	"""
+	A list of warnings that occurred during the mutation.
+	"""
+	warnings: [CartWarning!]!
+}
+
+"""
 Return type for `cartDeliveryAddressesUpdate` mutation.
 """
 type CartDeliveryAddressesUpdatePayload {
@@ -1605,7 +1828,7 @@ input CartDeliveryCoordinatesPreferenceInput {
 	longitude: Float!
 }
 
-"Groups cart line items that share the same delivery destination. Each group provides the available [`CartDeliveryOption`](https://shopify.dev/docs/api/storefront/current/objects/CartDeliveryOption) choices for that address, along with the customer's selected option.\n\nAccess through the [`Cart`](https://shopify.dev/docs/api/storefront/current/objects/Cart) object's `deliveryGroups` field. Items are grouped by merchandise type (one-time purchase vs subscription), allowing different delivery methods for each.\n"
+"Groups cart line items that share a delivery method and destination: the items of a shipping group ship to the same address, and the items of a pickup group are picked up at the same store. Each group provides the available [`CartDeliveryOption`](https://shopify.dev/docs/api/storefront/current/objects/CartDeliveryOption) choices, along with the customer's selected option.\n\nAccess through the [`Cart`](https://shopify.dev/docs/api/storefront/current/objects/Cart) object's `deliveryGroups` field. Items are also grouped by merchandise type (one-time purchase vs subscription), allowing different delivery methods for each.\n"
 type CartDeliveryGroup {
 	"""
 	A list of cart lines for the delivery group.
@@ -1638,7 +1861,7 @@ type CartDeliveryGroup {
 	): BaseCartLineConnection!
 
 	"""
-	The destination address for the delivery group.
+	The destination address for the delivery group. For a pickup group, only `id` has a value. It names the location of the selected store, for example `gid://shopify/MailingAddress/3?model_name=Location`.
 	"""
 	deliveryAddress: MailingAddress!
 
@@ -1646,6 +1869,11 @@ type CartDeliveryGroup {
 	The delivery options available for the delivery group.
 	"""
 	deliveryOptions: [CartDeliveryOption!]!
+
+	"""
+	The discount allocations applied to the delivery group.
+	"""
+	discountAllocations: [CartDiscountAllocation!]!
 
 	"""
 	The type of merchandise in the delivery group.
@@ -1827,6 +2055,11 @@ interface CartDiscountAllocation {
 	discountedAmount: MoneyV2!
 
 	"""
+	The discount application that created this allocation, with corrected value semantics.
+	"""
+	sourceDiscountApplication: BaseCartDiscountApplication!
+
+	"""
 	The type of line that the discount is applicable towards.
 	"""
 	targetType: DiscountApplicationTargetType!
@@ -1921,6 +2154,11 @@ enum CartErrorCode {
 	ADDRESS_FIELD_IS_TOO_LONG
 
 	"""
+	Bundles and addons cannot be mixed.
+	"""
+	BUNDLES_AND_ADDONS_CANNOT_BE_MIXED
+
+	"""
 	Buyer cannot purchase for company location.
 	"""
 	BUYER_CANNOT_PURCHASE_FOR_COMPANY_LOCATION
@@ -1929,6 +2167,11 @@ enum CartErrorCode {
 	The cart is too large to save.
 	"""
 	CART_TOO_LARGE
+
+	"""
+	The specified gift card recipient is invalid.
+	"""
+	GIFT_CARD_RECIPIENT_INVALID
 
 	"""
 	The input value is invalid.
@@ -2006,6 +2249,16 @@ enum CartErrorCode {
 	MAXIMUM_EXCEEDED
 
 	"""
+	An error occurred while processing cart transformations.
+	"""
+	MERCHANDISE_LINE_TRANSFORMERS_RUN_ERROR
+
+	"""
+	Item cannot be purchased as configured.
+	"""
+	MERCHANDISE_NOT_APPLICABLE
+
+	"""
 	The quantity must be above the specified minimum for the item.
 	"""
 	MINIMUM_NOT_MET
@@ -2034,6 +2287,26 @@ enum CartErrorCode {
 	Only one delivery address can be selected.
 	"""
 	ONLY_ONE_DELIVERY_ADDRESS_CAN_BE_SELECTED
+
+	"""
+	Cannot reference existing parent lines by variant_id.
+	"""
+	PARENT_LINE_INVALID_REFERENCE
+
+	"""
+	Parent line nesting is too deep or circular.
+	"""
+	PARENT_LINE_NESTING_TOO_DEEP
+
+	"""
+	Parent line not found.
+	"""
+	PARENT_LINE_NOT_FOUND
+
+	"""
+	Nested cartlines are blocked due to an incompatibility.
+	"""
+	PARENT_LINE_OPERATION_BLOCKED
 
 	"""
 	Credit card has expired.
@@ -2178,6 +2451,26 @@ input CartFreePaymentMethodInput {
 }
 
 """
+Return type for `cartGiftCardCodesAdd` mutation.
+"""
+type CartGiftCardCodesAddPayload {
+	"""
+	The updated cart.
+	"""
+	cart: Cart
+
+	"""
+	The list of errors that occurred from executing the mutation.
+	"""
+	userErrors: [CartUserError!]!
+
+	"""
+	A list of warnings that occurred during the mutation.
+	"""
+	warnings: [CartWarning!]!
+}
+
+"""
 Return type for `cartGiftCardCodesRemove` mutation.
 """
 type CartGiftCardCodesRemovePayload {
@@ -2264,6 +2557,9 @@ input CartInput {
 
 	"A note that's associated with the cart. For example, the note can be a personalized message to the buyer.\n"
 	note: String
+
+	"The source name of the channel to use for order attribution.\nThe value must match the source name of a channel that the client, identified by the storefront access token, owns.\n"
+	sourceName: String
 }
 
 "The input fields for a cart metafield value to set.\n\nCart metafields will be copied to order metafields at order creation time if there is a matching order metafield definition with the [`cart to order copyable`](https://shopify.dev/docs/apps/build/metafields/use-metafield-capabilities#cart-to-order-copyable) capability enabled.\n"
@@ -2305,7 +2601,12 @@ type CartLine implements BaseCartLine & Node {
 	"""
 	The discounts that have been applied to the cart line.
 	"""
-	discountAllocations: [CartDiscountAllocation!]!
+	discountAllocations(
+		"""
+		When true, returns only line-level (product) discount allocations. When false, returns all discount allocations including order-level discounts.
+		"""
+		lineLevelOnly: Boolean = true
+	): [CartDiscountAllocation!]!
 
 	"""
 	The estimated cost of the merchandise that the buyer will pay for at checkout. The estimated costs are subject to change and changes will be reflected at checkout.
@@ -2318,9 +2619,19 @@ type CartLine implements BaseCartLine & Node {
 	id: ID!
 
 	"""
+	The instructions for the line item.
+	"""
+	instructions: CartLineInstructions!
+
+	"""
 	The merchandise that the buyer intends to purchase.
 	"""
 	merchandise: Merchandise!
+
+	"""
+	The parent of the line item.
+	"""
+	parentRelationship: CartLineParentRelationship
 
 	"""
 	The quantity of the merchandise that the customer intends to purchase.
@@ -2331,6 +2642,11 @@ type CartLine implements BaseCartLine & Node {
 	The selling plan associated with the cart line and the effect that each selling plan has on variants when they're purchased.
 	"""
 	sellingPlanAllocation: SellingPlanAllocation
+
+	"""
+	A stable identifier for the line matching the value exposed in Liquid via the `view_key` filter and accepted as input on `cartLinesUpdate` and `cartLinesRemove`.
+	"""
+	viewKey: String
 }
 
 "Cost breakdown for a single line item in a [cart](https://shopify.dev/docs/api/storefront/current/objects/Cart). Includes the per-unit price, the subtotal before line-level discounts, and the final total amount the buyer pays.\n\nThe [`compareAtAmountPerQuantity`](https://shopify.dev/docs/api/storefront/current/objects/CartLineCost#field-CartLineCost.fields.compareAtAmountPerQuantity) field shows the original price when the item is on sale, enabling the display of savings to customers.\n"
@@ -2394,6 +2710,11 @@ input CartLineInput {
 	merchandiseId: ID!
 
 	"""
+	The parent line item of the cart line.
+	"""
+	parent: CartLineParentInput
+
+	"""
 	The quantity of the merchandise.
 	"""
 	quantity: Int = 1
@@ -2402,6 +2723,46 @@ input CartLineInput {
 	The ID of the selling plan that the merchandise is being purchased with.
 	"""
 	sellingPlanId: ID
+}
+
+"""
+Represents instructions for a cart line item.
+"""
+type CartLineInstructions {
+	"""
+	Whether the line item can be removed from the cart.
+	"""
+	canRemove: Boolean!
+
+	"""
+	Whether the line item quantity can be updated.
+	"""
+	canUpdateQuantity: Boolean!
+}
+
+"""
+The parent line item of the cart line.
+"""
+input CartLineParentInput {
+	"""
+	The id of the parent line item.
+	"""
+	lineId: ID
+
+	"""
+	The ID of the parent line merchandise.
+	"""
+	merchandiseId: ID
+}
+
+"""
+Represents the parent relationship of a cart line.
+"""
+type CartLineParentRelationship {
+	"""
+	The parent cart line.
+	"""
+	parent: CartLine!
 }
 
 "The input fields for updating a merchandise line in a cart. Used by the [`cartLinesUpdate`](https://shopify.dev/docs/api/storefront/current/mutations/cartLinesUpdate) mutation.\n\nSpecify the line item's [`id`](https://shopify.dev/docs/api/storefront/current/input-objects/CartLineUpdateInput#fields-id) along with any fields to modify. You can change the quantity, swap the merchandise, update custom attributes, or associate a different selling plan.\n"
@@ -2414,9 +2775,9 @@ input CartLineUpdateInput {
 	attributes: [AttributeInput!]
 
 	"""
-	The ID of the merchandise line.
+	The ID of the merchandise line. Mutually exclusive with `viewKey`.
 	"""
-	id: ID!
+	id: ID
 
 	"""
 	The ID of the merchandise for the line item.
@@ -2432,6 +2793,11 @@ input CartLineUpdateInput {
 	The ID of the selling plan that the merchandise is being purchased with.
 	"""
 	sellingPlanId: ID
+
+	"""
+	The `view_key` of the merchandise line, as exposed in Liquid via the cart line `view_key` filter. Mutually exclusive with `id`.
+	"""
+	viewKey: String
 }
 
 """
@@ -2741,7 +3107,7 @@ input CartSelectableAddressInput {
 	selected: Boolean
 
 	"""
-	Defines what kind of address validation is requested.
+	Defines what kind of address validation is requested. Doesn't apply to addresses copied with `copyFromCustomerAddressId`, which are copied as-is. Validation can be requested on later delivery address updates and always occurs in checkout.
 	"""
 	validationStrategy: DeliveryAddressValidationStrategy = COUNTRY_CODE_ONLY
 }
@@ -2771,7 +3137,7 @@ input CartSelectableAddressUpdateInput {
 	selected: Boolean
 
 	"""
-	Defines what kind of address validation is requested.
+	Defines what kind of address validation is requested. Doesn't apply to addresses copied with `copyFromCustomerAddressId`, which are copied as-is. Validation can be requested on later delivery address updates and always occurs in checkout.
 	"""
 	validationStrategy: DeliveryAddressValidationStrategy = COUNTRY_CODE_ONLY
 }
@@ -2998,9 +3364,19 @@ enum CartWarningCode {
 	MERCHANDISE_OUT_OF_STOCK
 
 	"""
+	Only one-time purchase is available for B2B orders.
+	"""
+	MERCHANDISE_SELLING_PLAN_NOT_APPLICABLE_ON_COMPANY_LOCATION
+
+	"""
 	Gift cards are not available as a payment method.
 	"""
 	PAYMENTS_GIFT_CARDS_UNAVAILABLE
+
+	"""
+	The product is unavailable in the current buyer location.
+	"""
+	PRODUCT_UNAVAILABLE_IN_BUYER_LOCATION
 }
 
 "A filter used to view a subset of products in a collection matching a specific category value.\n"
@@ -3013,6 +3389,11 @@ input CategoryFilter {
 
 "A group of products [organized by a merchant](https://help.shopify.com/manual/products/collections) to make their store easier to browse. Collections can help customers discover related products by category, season, promotion, or other criteria.\n\nQuery a collection's products with [filtering options](https://shopify.dev/docs/storefronts/headless/building-with-the-storefront-api/products-collections/filter-products) like availability, price range, vendor, and tags. Each collection includes [`SEO`](https://shopify.dev/docs/api/storefront/current/objects/SEO) information, an optional [`Image`](https://shopify.dev/docs/api/storefront/current/objects/Image), and supports custom data through [`metafields`](https://shopify.dev/docs/api/storefront/current/objects/Metafield).\n"
 type Collection implements HasMetafields & Node & OnlineStorePublishable & Trackable {
+	"""
+	The date and time when the collection was created.
+	"""
+	createdAt: DateTime!
+
 	"""
 	Stripped description of the collection, single line with HTML tags removed.
 	"""
@@ -3176,6 +3557,11 @@ type CollectionEdge {
 The set of valid sort keys for the Collection query.
 """
 enum CollectionSortKeys {
+	"""
+	Sort by the `created_at` value.
+	"""
+	CREATED_AT
+
 	"""
 	Sort by the `id` value.
 	"""
@@ -3490,7 +3876,12 @@ type ComponentizableCartLine implements BaseCartLine & Node {
 	"""
 	The discounts that have been applied to the cart line.
 	"""
-	discountAllocations: [CartDiscountAllocation!]!
+	discountAllocations(
+		"""
+		When true, returns only line-level (product) discount allocations. When false, returns all discount allocations including order-level discounts.
+		"""
+		lineLevelOnly: Boolean = true
+	): [CartDiscountAllocation!]!
 
 	"""
 	The estimated cost of the merchandise that the buyer will pay for at checkout. The estimated costs are subject to change and changes will be reflected at checkout.
@@ -3521,6 +3912,11 @@ type ComponentizableCartLine implements BaseCartLine & Node {
 	The selling plan associated with the cart line and the effect that each selling plan has on variants when they're purchased.
 	"""
 	sellingPlanAllocation: SellingPlanAllocation
+
+	"""
+	A stable identifier for the line matching the value exposed in Liquid via the `view_key` filter and accepted as input on `cartLinesUpdate` and `cartLinesRemove`.
+	"""
+	viewKey: String
 }
 
 """
@@ -3576,7 +3972,7 @@ type Country {
 	isoCode: CountryCode!
 
 	"""
-	The market that includes this country.
+	The market that applies to this country. In cases where multiple markets match, this returns the most-specific country region market.
 	"""
 	market: Market @deprecated(reason: "This `market` field will be removed in a future version of the API.")
 
@@ -4894,7 +5290,7 @@ enum CurrencyCode {
 	"""
 	Netherlands Antillean Guilder.
 	"""
-	ANG
+	ANG @deprecated(reason: "`ANG` is deprecated. Use `XCG` instead.")
 
 	"""
 	Angolan Kwanza (AOA).
@@ -5647,6 +6043,11 @@ enum CurrencyCode {
 	XCD
 
 	"""
+	Caribbean Guilder (XCG).
+	"""
+	XCG
+
+	"""
 	West African CFA franc (XOF).
 	"""
 	XOF
@@ -5713,6 +6114,11 @@ type Customer implements HasMetafields {
 		"""
 		reverse: Boolean = false
 	): MailingAddressConnection!
+
+	"""
+	The URL of the customer's avatar image.
+	"""
+	avatarUrl: String
 
 	"""
 	The date and time when the customer was created.
@@ -5805,7 +6211,7 @@ type Customer implements HasMetafields {
 		"""
 		last: Int
 
-		"Apply one or multiple filters to the query.\n| name | description | acceptable_values | default_value | example_use |\n| ---- | ---- | ---- | ---- | ---- |\n| processed_at |\nRefer to the detailed [search syntax](https://shopify.dev/api/usage/search-syntax) for more information about using filters.\n"
+		"Apply one or multiple filters to the query.\n| name | description | acceptable_values | default_value | example_use |\n| ---- | ---- | ---- | ---- | ---- |\n| created_at |\n| processed_at |\nRefer to the detailed [search syntax](https://shopify.dev/api/usage/search-syntax) for more information about using filters.\n"
 		query: String
 
 		"""
@@ -5823,6 +6229,11 @@ type Customer implements HasMetafields {
 	The customer’s phone number.
 	"""
 	phone: String
+
+	"""
+	The social login provider associated with the customer.
+	"""
+	socialLoginProvider: SocialLoginProvider
 
 	"A comma separated list of tags that have been added to the customer.\nAdditional access scope required: unauthenticated_read_customer_tags.\n"
 	tags: [String!]!
@@ -6389,7 +6800,7 @@ enum DeliveryAddressValidationStrategy {
 	"""
 	COUNTRY_CODE_ONLY
 
-	"Strict validation is performed, i.e. all fields in the address are validated\naccording to Shopify's checkout rules. If the address fails validation, the cart will not be updated.\n"
+	"Strict validation is performed, i.e. all fields in the address are validated\naccording to Shopify's checkout rules. If the address fails validation, the cart will not be updated.\nDoesn't apply to addresses copied with `copyFromCustomerAddressId`, which are copied as-is.\nValidation can be requested on later delivery address updates and always occurs in checkout.\n"
 	STRICT
 }
 
@@ -6645,6 +7056,11 @@ type ExternalVideo implements Media & Node {
 	alt: String
 
 	"""
+	The date and time when the media was created.
+	"""
+	createdAt: DateTime!
+
+	"""
 	The embed URL of the video for the respective host.
 	"""
 	embedUrl: URL!
@@ -6729,7 +7145,7 @@ enum FilterPresentation {
 	TEXT
 }
 
-"The type of data that the filter group represents.\n\nFor more information, refer to [Filter products in a collection with the Storefront API]\n(https://shopify.dev/custom-storefronts/products-collections/filter-products).\n"
+"The type of data that the filter group represents.\n\nFor more information, refer to [Filter products in a collection with the Storefront API]\n(https://shopify.dev/docs/storefronts/headless/building-with-the-storefront-api/products-collections/filter-products).\n"
 enum FilterType {
 	"""
 	A boolean value.
@@ -6989,6 +7405,9 @@ type Image {
 	"""
 	altText: String
 
+	"The date and time when the image was created.\nReturns `null` for an image that Shopify doesn't store, such as an image that comes only from a URL.\n"
+	createdAt: DateTime
+
 	"""
 	The original height of the image in pixels. Returns `null` if the image isn't hosted by Shopify.
 	"""
@@ -7206,7 +7625,7 @@ enum LanguageCode {
 	BM
 
 	"""
-	Bangla.
+	Bengali.
 	"""
 	BN
 
@@ -7746,7 +8165,7 @@ enum LanguageCode {
 	SQ
 
 	"""
-	Serbian.
+	Serbian (Latin).
 	"""
 	SR
 
@@ -7904,7 +8323,7 @@ type Localization {
 	language: Language!
 
 	"""
-	The market including the country of the active localized experience. Use the `@inContext` directive to change this value.
+	The market that applies to the buyer's country. In cases where multiple markets match, this returns the most-specific country region market. Use the `@inContext` directive to change this value.
 	"""
 	market: Market! @deprecated(reason: "This `market` field will be removed in a future version of the API.")
 }
@@ -7915,6 +8334,11 @@ type Location implements HasMetafields & Node {
 	The address of the location.
 	"""
 	address: LocationAddress!
+
+	"""
+	The date and time when the location was created.
+	"""
+	createdAt: DateTime!
 
 	"""
 	A globally-unique ID.
@@ -8056,6 +8480,11 @@ enum LocationSortKeys {
 	CITY
 
 	"""
+	Sort by the `created_at` value.
+	"""
+	CREATED_AT
+
+	"""
 	Sort by the `distance` value.
 	"""
 	DISTANCE
@@ -8101,6 +8530,11 @@ type MailingAddress implements Node {
 
 	"The two-letter code for the country of the address.\n\nFor example, US.\n"
 	countryCodeV2: CountryCode
+
+	"""
+	The date and time when the customer address was created. Returns null for an address that isn't a saved customer address, such as an order's or a cart's address.
+	"""
+	createdAt: DateTime
 
 	"""
 	The first name of the customer.
@@ -8322,6 +8756,11 @@ interface Media {
 	alt: String
 
 	"""
+	The date and time when the media was created.
+	"""
+	createdAt: DateTime!
+
+	"""
 	A globally-unique ID.
 	"""
 	id: ID!
@@ -8419,6 +8858,11 @@ type MediaImage implements Media & Node {
 	A word or phrase to share the nature or contents of a media.
 	"""
 	alt: String
+
+	"""
+	The date and time when the media was created.
+	"""
+	createdAt: DateTime!
 
 	"""
 	A globally-unique ID.
@@ -8790,6 +9234,7 @@ union MetafieldParentResource =
 
 "The resource that a metafield points to when its type is a resource reference. Metafields can store references to other Shopify resources, and this union provides access to the actual referenced object.\n\nReturned by the `Metafield` object's [`reference`](https://shopify.dev/docs/api/storefront/current/objects/Metafield#field-Metafield.fields.reference) field for single references or the [`references`](https://shopify.dev/docs/api/storefront/current/objects/Metafield#field-Metafield.fields.references) field for lists.\n"
 union MetafieldReference =
+	| Article
 	| Collection
 	| GenericFile
 	| MediaImage
@@ -8913,6 +9358,11 @@ enum MetafieldsSetUserErrorCode {
 
 "An instance of [custom structured data](https://shopify.dev/docs/apps/build/metaobjects) defined by a metaobject definition. Metaobjects store reusable content that extends beyond standard Shopify resources, such as size charts, author profiles, or custom content sections.\n\nEach metaobject contains fields that match the types and validation rules specified in its definition. [`Metafield`](https://shopify.dev/docs/api/storefront/current/objects/Metafield) references can point to metaobjects, connecting custom data with products, collections, and other resources. If the definition has the `renderable` capability, then the [`seo`](https://shopify.dev/docs/api/storefront/current/objects/Metaobject#field-Metaobject.fields.seo) field provides SEO metadata. If it has the `online_store` capability, then the [`onlineStoreUrl`](https://shopify.dev/docs/api/storefront/current/objects/Metaobject#field-Metaobject.fields.onlineStoreUrl) field returns the public URL.\n"
 type Metaobject implements Node & OnlineStorePublishable {
+	"""
+	The date and time when the metaobject was created.
+	"""
+	createdAt: DateTime!
+
 	"""
 	Accesses a field of the object by key.
 	"""
@@ -9072,6 +9522,11 @@ type Model3d implements Media & Node {
 	alt: String
 
 	"""
+	The date and time when the media was created.
+	"""
+	createdAt: DateTime!
+
+	"""
 	A globally-unique ID.
 	"""
 	id: ID!
@@ -9195,6 +9650,16 @@ type Mutation {
 		cartId: ID!
 	): CartBuyerIdentityUpdatePayload
 
+	"""
+	Creates a clone of the specified cart with all personally identifiable information removed.
+	"""
+	cartClone(
+		"""
+		The ID of the cart to clone.
+		"""
+		cartId: ID!
+	): CartClonePayload
+
 	"Creates a new [`Cart`](https://shopify.dev/docs/api/storefront/current/objects/Cart) for a buyer session. You can optionally initialize the cart with merchandise lines, discount codes, gift card codes, buyer identity for international pricing, and custom attributes.\n\nThe returned cart includes a `checkoutUrl` that directs the buyer to complete their purchase.\n"
 	cartCreate(
 		"""
@@ -9233,6 +9698,21 @@ type Mutation {
 		cartId: ID!
 	): CartDeliveryAddressesRemovePayload
 
+	"Replaces all delivery addresses on a [`Cart`](https://shopify.dev/docs/api/storefront/current/objects/Cart) with a new set of addresses in a single operation. Unlike [`cartDeliveryAddressesUpdate`](https://shopify.dev/docs/api/storefront/current/mutations/cartDeliveryAddressesUpdate), which modifies existing addresses, this mutation removes all current addresses and sets the provided list as the new delivery addresses.\n\nOne address can be marked as selected, and each address can be flagged for one-time use or configured with a specific validation strategy.\n"
+	cartDeliveryAddressesReplace(
+		"""
+		A list of delivery addresses to replace on the cart.
+
+		The input must not contain more than `250` values.
+		"""
+		addresses: [CartSelectableAddressInput!]!
+
+		"""
+		The ID of the cart.
+		"""
+		cartId: ID!
+	): CartDeliveryAddressesReplacePayload
+
 	"Updates one or more delivery addresses on a [`Cart`](https://shopify.dev/docs/api/storefront/current/objects/Cart). Each address can be modified to change its details, set it as the pre-selected address for checkout, or mark it for one-time use so it isn't saved to the customer's account.\n"
 	cartDeliveryAddressesUpdate(
 		"""
@@ -9260,8 +9740,23 @@ type Mutation {
 
 		The input must not contain more than `250` values.
 		"""
-		discountCodes: [String!]
+		discountCodes: [String!]!
 	): CartDiscountCodesUpdatePayload
+
+	"Adds gift card codes to a [`Cart`](https://shopify.dev/docs/api/storefront/current/objects/Cart) without replacing any codes already applied. Gift card codes are case-insensitive.\n\nTo replace all gift card codes instead of adding to them, use [`cartGiftCardCodesUpdate`](https://shopify.dev/docs/api/storefront/current/mutations/cartGiftCardCodesUpdate).\n"
+	cartGiftCardCodesAdd(
+		"""
+		The ID of the cart.
+		"""
+		cartId: ID!
+
+		"""
+		The case-insensitive gift card codes to add.
+
+		The input must not contain more than `250` values.
+		"""
+		giftCardCodes: [String!]!
+	): CartGiftCardCodesAddPayload
 
 	"Removes gift cards from a [`Cart`](https://shopify.dev/docs/api/storefront/current/objects/Cart) using their IDs. You can retrieve the IDs of applied gift cards from the cart's [`appliedGiftCards`](https://shopify.dev/docs/api/storefront/current/objects/Cart#field-Cart.fields.appliedGiftCards) field.\n"
 	cartGiftCardCodesRemove(
@@ -9316,11 +9811,18 @@ type Mutation {
 		cartId: ID!
 
 		"""
-		The merchandise line IDs to remove.
+		The merchandise line IDs to remove. Mutually exclusive with `viewKeys`.
 
 		The input must not contain more than `250` values.
 		"""
-		lineIds: [ID!]!
+		lineIds: [ID!]
+
+		"""
+		The merchandise line `view_key` values to remove, as exposed in Liquid via the cart line `view_key` filter. Mutually exclusive with `lineIds`.
+
+		The input must not contain more than `250` values.
+		"""
+		viewKeys: [String!]
 	): CartLinesRemovePayload
 
 	"Updates one or more merchandise lines on a [`Cart`](https://shopify.dev/docs/api/storefront/current/objects/Cart). You can modify the quantity, swap the merchandise, change custom attributes, or update the selling plan for each line. You can update a maximum of 250 lines per request.\n\nOmitting the [`attributes`](https://shopify.dev/docs/api/storefront/current/mutations/cartLinesUpdate#arguments-lines.fields.attributes) field or setting it to null preserves existing line attributes. Pass an empty array to clear all attributes from a line.\n"
@@ -9404,7 +9906,7 @@ type Mutation {
 		cartId: ID!
 	): CartRemovePersonalDataPayload
 
-	"Updates the selected delivery option for one or more [`CartDeliveryGroup`](https://shopify.dev/docs/api/storefront/current/objects/CartDeliveryGroup) objects in a cart. Each delivery group represents items shipping to a specific address and offers multiple delivery options with different costs and methods.\n\nUse this mutation when a customer chooses their preferred shipping method during checkout. The [`deliveryOptionHandle`](https://shopify.dev/docs/api/storefront/current/input-objects/CartSelectedDeliveryOptionInput#field-CartSelectedDeliveryOptionInput.fields.deliveryOptionHandle) identifies which [`CartDeliveryOption`](https://shopify.dev/docs/api/storefront/current/objects/CartDeliveryOption) to select for each delivery group.\n"
+	"Updates the selected delivery option for one or more [`CartDeliveryGroup`](https://shopify.dev/docs/api/storefront/current/objects/CartDeliveryGroup) objects in a cart. Each delivery group represents items that ship to an address or that the buyer picks up at a store, and offers delivery options with different costs and methods.\n\nUse this mutation when a customer chooses their preferred shipping method during checkout. The [`deliveryOptionHandle`](https://shopify.dev/docs/api/storefront/current/input-objects/CartSelectedDeliveryOptionInput#field-CartSelectedDeliveryOptionInput.fields.deliveryOptionHandle) identifies which [`CartDeliveryOption`](https://shopify.dev/docs/api/storefront/current/objects/CartDeliveryOption) to select for each delivery group.\n"
 	cartSelectedDeliveryOptionsUpdate(
 		"""
 		The ID of the cart.
@@ -9555,7 +10057,7 @@ type Mutation {
 		customerAccessToken: String!
 	): CustomerDefaultAddressUpdatePayload
 
-	"Sends a reset password email to the customer. The email contains a reset password URL and token that you can pass to the [`customerResetByUrl`](https://shopify.dev/docs/api/storefront/current/mutations/customerResetByUrl) or [`customerReset`](https://shopify.dev/docs/api/storefront/current/mutations/customerReset) mutation to reset the customer's password.\n\nThis mutation is throttled by IP. With private access, you can provide a [`Shopify-Storefront-Buyer-IP` header](https://shopify.dev/docs/api/usage/authentication#optional-ip-header) instead of the request IP. The header is case-sensitive.\n\n> Caution:\n> Ensure the value provided to `Shopify-Storefront-Buyer-IP` is trusted. Unthrottled access to this mutation presents a security risk.\n"
+	"Sends a reset password email to the customer. The email contains a reset password URL and token that you can pass to the [`customerResetByUrl`](https://shopify.dev/docs/api/storefront/current/mutations/customerResetByUrl) or [`customerReset`](https://shopify.dev/docs/api/storefront/current/mutations/customerReset) mutation to reset the customer's password.\n"
 	customerRecover(
 		"""
 		The email address of the customer to recover.
@@ -9604,11 +10106,6 @@ type Mutation {
 
 	"Creates a [Shop Pay payment request session](https://shopify.dev/docs/api/storefront/current/objects/ShopPayPaymentRequestSession) for processing payments. The session includes a checkout URL where customers complete their purchase and a token for subsequent operations like submitting the payment.\n\nThe `sourceIdentifier` must be unique across all orders to ensure accurate reconciliation.\n\nFor a complete integration guide including the JavaScript SDK setup and checkout flow, refer to the [Shop Component API documentation](https://shopify.dev/docs/api/commerce-components/pay). For implementation steps, see the [development journey guide](https://shopify.dev/docs/api/commerce-components/pay/development-journey). For common error scenarios, see the [troubleshooting guide](https://shopify.dev/docs/api/commerce-components/pay/troubleshooting-guide).\n"
 	shopPayPaymentRequestSessionCreate(
-		"""
-		A payment request object.
-		"""
-		paymentRequest: ShopPayPaymentRequestInput!
-
 		"""
 		A unique identifier for the payment request session.
 		"""
@@ -9675,6 +10172,11 @@ type Order implements HasMetafields & Node {
 	The date and time when the order was canceled. Returns null if the order wasn't canceled.
 	"""
 	canceledAt: DateTime
+
+	"""
+	The date and time when the order was created.
+	"""
+	createdAt: DateTime!
 
 	"""
 	The code of the currency used for the payment.
@@ -10173,6 +10675,11 @@ The set of valid sort keys for the Order query.
 """
 enum OrderSortKeys {
 	"""
+	Sort by the `created_at` value.
+	"""
+	CREATED_AT
+
+	"""
 	Sort by the `id` value.
 	"""
 	ID
@@ -10330,6 +10837,11 @@ The set of valid sort keys for the Page query.
 """
 enum PageSortKeys {
 	"""
+	Sort by the `created_at` value.
+	"""
+	CREATED_AT
+
+	"""
 	Sort by the `id` value.
 	"""
 	ID
@@ -10422,7 +10934,7 @@ type PredictiveSearchResult {
 	articles: [Article!]!
 
 	"""
-	The articles that match the search query.
+	The collections that match the search query.
 	"""
 	collections: [Collection!]!
 
@@ -10492,7 +11004,7 @@ enum PreferenceDeliveryMethodType {
 	SHIPPING
 }
 
-"A price range for filtering products in a collection. Used by the [`ProductFilter`](https://shopify.dev/docs/api/storefront/current/input-objects/ProductFilter) input's [`price`](https://shopify.dev/docs/api/storefront/current/input-objects/ProductFilter#fields-price) field.\n\n> Note: Omitting the [maximum](https://shopify.dev/docs/api/storefront/currents/input-objects/PriceRangeFilter#fields-max) returns all products above the [minimum](https://shopify.dev/docs/api/storefront/current/input-objects/PriceRangeFilter#fields-min).\n"
+"A price range for filtering products in a collection. Used by the [`ProductFilter`](https://shopify.dev/docs/api/storefront/current/input-objects/ProductFilter) input's [`price`](https://shopify.dev/docs/api/storefront/current/input-objects/ProductFilter#fields-price) field.\n\n> Note: Omitting the [maximum](https://shopify.dev/docs/api/storefront/current/input-objects/PriceRangeFilter#fields-max) returns all products above the [minimum](https://shopify.dev/docs/api/storefront/current/input-objects/PriceRangeFilter#fields-min).\n"
 input PriceRangeFilter {
 	"""
 	The maximum price in the range. Empty indicates no max price.
@@ -10603,10 +11115,10 @@ type Product implements HasMetafields & Node & OnlineStorePublishable & Trackabl
 	"The description of the product, with\nHTML tags. For example, the description might include\nbold `<strong></strong>` and italic `<i></i>` text.\n"
 	descriptionHtml: HTML!
 
-	"An encoded string containing all option value combinations\nwith a corresponding variant that is currently available for sale.\n\nIntegers represent option and values:\n[0,1] represents option_value at array index 0 for the option at array index 0\n\n`:`, `,`, ` ` and `-` are control characters.\n`:` indicates a new option. ex: 0:1 indicates value 0 for the option in position 1, value 1 for the option in position 2.\n`,` indicates the end of a repeated prefix, mulitple consecutive commas indicate the end of multiple repeated prefixes.\n` ` indicates a gap in the sequence of option values. ex: 0 4 indicates option values in position 0 and 4 are present.\n`-` indicates a continuous range of option values. ex: 0 1-3 4\n\nDecoding process:\n\nExample options: [Size, Color, Material]\nExample values: [[Small, Medium, Large], [Red, Blue], [Cotton, Wool]]\nExample encoded string: \"0:0:0,1:0-1,,1:0:0-1,1:1,,2:0:1,1:0,,\"\n\nStep 1: Expand ranges into the numbers they represent: \"0:0:0,1:0 1,,1:0:0 1,1:1,,2:0:1,1:0,,\"\nStep 2: Expand repeated prefixes: \"0:0:0,0:1:0 1,1:0:0 1,1:1:1,2:0:1,2:1:0,\"\nStep 3: Expand shared prefixes so data is encoded as a string: \"0:0:0,0:1:0,0:1:1,1:0:0,1:0:1,1:1:1,2:0:1,2:1:0,\"\nStep 4: Map to options + option values to determine existing variants:\n\n[Small, Red, Cotton] (0:0:0), [Small, Blue, Cotton] (0:1:0), [Small, Blue, Wool] (0:1:1),\n[Medium, Red, Cotton] (1:0:0), [Medium, Red, Wool] (1:0:1), [Medium, Blue, Wool] (1:1:1),\n[Large, Red, Wool] (2:0:1), [Large, Blue, Cotton] (2:1:0).\n\n"
+	"An encoded string containing all option value combinations\nwith a corresponding variant that is currently available for sale.\n\nIntegers represent option and values:\n[0,1] represents option_value at array index 0 for the option at array index 0\n\n`:`, `,`, ` ` and `-` are control characters.\n`:` indicates a new option. ex: 0:1 indicates value 0 for the option in position 1, value 1 for the option in position 2.\n`,` indicates the end of a repeated prefix, multiple consecutive commas indicate the end of multiple repeated prefixes.\n` ` indicates a gap in the sequence of option values. ex: 0 4 indicates option values in position 0 and 4 are present.\n`-` indicates a continuous range of option values. ex: 0 1-3 4\n\nDecoding process:\n\nExample options: [Size, Color, Material]\nExample values: [[Small, Medium, Large], [Red, Blue], [Cotton, Wool]]\nExample encoded string: \"0:0:0,1:0-1,,1:0:0-1,1:1,,2:0:1,1:0,,\"\n\nStep 1: Expand ranges into the numbers they represent: \"0:0:0,1:0 1,,1:0:0 1,1:1,,2:0:1,1:0,,\"\nStep 2: Expand repeated prefixes: \"0:0:0,0:1:0 1,1:0:0 1,1:1:1,2:0:1,2:1:0,\"\nStep 3: Expand shared prefixes so data is encoded as a string: \"0:0:0,0:1:0,0:1:1,1:0:0,1:0:1,1:1:1,2:0:1,2:1:0,\"\nStep 4: Map to options + option values to determine existing variants:\n\n[Small, Red, Cotton] (0:0:0), [Small, Blue, Cotton] (0:1:0), [Small, Blue, Wool] (0:1:1),\n[Medium, Red, Cotton] (1:0:0), [Medium, Red, Wool] (1:0:1), [Medium, Blue, Wool] (1:1:1),\n[Large, Red, Wool] (2:0:1), [Large, Blue, Cotton] (2:1:0).\n\n"
 	encodedVariantAvailability: String
 
-	"An encoded string containing all option value combinations with a corresponding variant.\n\nIntegers represent option and values:\n[0,1] represents option_value at array index 0 for the option at array index 0\n\n`:`, `,`, ` ` and `-` are control characters.\n`:` indicates a new option. ex: 0:1 indicates value 0 for the option in position 1, value 1 for the option in position 2.\n`,` indicates the end of a repeated prefix, mulitple consecutive commas indicate the end of multiple repeated prefixes.\n` ` indicates a gap in the sequence of option values. ex: 0 4 indicates option values in position 0 and 4 are present.\n`-` indicates a continuous range of option values. ex: 0 1-3 4\n\nDecoding process:\n\nExample options: [Size, Color, Material]\nExample values: [[Small, Medium, Large], [Red, Blue], [Cotton, Wool]]\nExample encoded string: \"0:0:0,1:0-1,,1:0:0-1,1:1,,2:0:1,1:0,,\"\n\nStep 1: Expand ranges into the numbers they represent: \"0:0:0,1:0 1,,1:0:0 1,1:1,,2:0:1,1:0,,\"\nStep 2: Expand repeated prefixes: \"0:0:0,0:1:0 1,1:0:0 1,1:1:1,2:0:1,2:1:0,\"\nStep 3: Expand shared prefixes so data is encoded as a string: \"0:0:0,0:1:0,0:1:1,1:0:0,1:0:1,1:1:1,2:0:1,2:1:0,\"\nStep 4: Map to options + option values to determine existing variants:\n\n[Small, Red, Cotton] (0:0:0), [Small, Blue, Cotton] (0:1:0), [Small, Blue, Wool] (0:1:1),\n[Medium, Red, Cotton] (1:0:0), [Medium, Red, Wool] (1:0:1), [Medium, Blue, Wool] (1:1:1),\n[Large, Red, Wool] (2:0:1), [Large, Blue, Cotton] (2:1:0).\n\n"
+	"An encoded string containing all option value combinations with a corresponding variant.\n\nIntegers represent option and values:\n[0,1] represents option_value at array index 0 for the option at array index 0\n\n`:`, `,`, ` ` and `-` are control characters.\n`:` indicates a new option. ex: 0:1 indicates value 0 for the option in position 1, value 1 for the option in position 2.\n`,` indicates the end of a repeated prefix, multiple consecutive commas indicate the end of multiple repeated prefixes.\n` ` indicates a gap in the sequence of option values. ex: 0 4 indicates option values in position 0 and 4 are present.\n`-` indicates a continuous range of option values. ex: 0 1-3 4\n\nDecoding process:\n\nExample options: [Size, Color, Material]\nExample values: [[Small, Medium, Large], [Red, Blue], [Cotton, Wool]]\nExample encoded string: \"0:0:0,1:0-1,,1:0:0-1,1:1,,2:0:1,1:0,,\"\n\nStep 1: Expand ranges into the numbers they represent: \"0:0:0,1:0 1,,1:0:0 1,1:1,,2:0:1,1:0,,\"\nStep 2: Expand repeated prefixes: \"0:0:0,0:1:0 1,1:0:0 1,1:1:1,2:0:1,2:1:0,\"\nStep 3: Expand shared prefixes so data is encoded as a string: \"0:0:0,0:1:0,0:1:1,1:0:0,1:0:1,1:1:1,2:0:1,2:1:0,\"\nStep 4: Map to options + option values to determine existing variants:\n\n[Small, Red, Cotton] (0:0:0), [Small, Blue, Cotton] (0:1:0), [Small, Blue, Wool] (0:1:1),\n[Medium, Red, Cotton] (1:0:0), [Medium, Red, Wool] (1:0:1), [Medium, Blue, Wool] (1:1:1),\n[Large, Red, Wool] (2:0:1), [Large, Blue, Cotton] (2:1:0).\n\n"
 	encodedVariantExistence: String
 
 	"The featured image for the product.\n\nThis field is functionally equivalent to `images(first: 1)`.\n"
@@ -10747,7 +11259,7 @@ type Product implements HasMetafields & Node & OnlineStorePublishable & Trackabl
 	publishedAt: DateTime!
 
 	"""
-	Whether the product can only be purchased with a [selling plan](/docs/apps/build/purchase-options/subscriptions/selling-plans). Products that are sold on subscription (`requiresSellingPlan: true`) can be updated only for online stores. If you update a product to be subscription-only (`requiresSellingPlan:false`), then the product is unpublished from all channels, except the online store.
+	Whether the product can only be purchased with a [selling plan](/docs/apps/build/purchase-options/subscriptions/selling-plans). Products that are sold on subscription (`requiresSellingPlan: true`) can be updated only for online stores. If you update a product to be subscription-only (`requiresSellingPlan: true`), then the product is unpublished from all channels, except the online store.
 	"""
 	requiresSellingPlan: Boolean!
 
@@ -11047,6 +11559,11 @@ The set of valid sort keys for the ProductMedia query.
 """
 enum ProductMediaSortKeys {
 	"""
+	Sort by the `created_at` value.
+	"""
+	CREATED_AT
+
+	"""
 	Sort by the `id` value.
 	"""
 	ID
@@ -11192,7 +11709,7 @@ enum ProductSortKeys {
 "A specific version of a [product](https://shopify.dev/docs/api/storefront/current/objects/Product) available for sale, differentiated by options like size or color. For example, a small blue t-shirt and a large blue t-shirt are separate variants of the same product. For more information, see the docs on [Shopify's product model](https://shopify.dev/docs/apps/build/product-merchandising/products-and-collections).\n\nFor products with quantity rules, variants enforce minimum, maximum, and increment constraints on purchases.\n\nVariants also support subscriptions and pre-orders through [selling plan allocations](https://shopify.dev/docs/api/storefront/current/objects/SellingPlanAllocation) objects, bundle configurations through [product variant components](https://shopify.dev/docs/api/storefront/current/objects/ProductVariantComponent) objects, and [shop pay installments pricing](https://shopify.dev/docs/api/storefront/current/objects/ShopPayInstallmentsPricing) for flexible payment options.\n"
 type ProductVariant implements HasMetafields & Node {
 	"""
-	Indicates if the product variant is available for sale.
+	Indicates if the product variant is available for sale. The value doesn't separate delivery methods: with an `@inContext` country, it can be `true` when only local pickup can fulfill the variant.
 	"""
 	availableForSale: Boolean!
 
@@ -11315,7 +11832,7 @@ type ProductVariant implements HasMetafields & Node {
 	product: Product!
 
 	"""
-	The total sellable quantity of the variant for online sales channels.
+	The sellable quantity of the variant for online sales channels. The quantity doesn't separate delivery methods: with an `@inContext` country, it can count one location's stock instead of the total across locations.
 	"""
 	quantityAvailable: Int
 
@@ -11548,6 +12065,11 @@ The set of valid sort keys for the ProductVariant query.
 """
 enum ProductVariantSortKeys {
 	"""
+	Sort by the `created_at` value.
+	"""
+	CREATED_AT
+
+	"""
 	Sort by the `id` value.
 	"""
 	ID
@@ -11596,7 +12118,7 @@ type QuantityPriceBreak {
 	"Minimum quantity required to reach new quantity break price.\n"
 	minimumQuantity: Int!
 
-	"The price of variant after reaching the minimum quanity.\n"
+	"The price of variant after reaching the minimum quantity.\n"
 	price: MoneyV2!
 }
 
@@ -11889,7 +12411,7 @@ type QueryRoot {
 		id: ID
 	): Metaobject
 
-	"Returns a paginated list of [`Metaobject`](https://shopify.dev/docs/api/storefront/current/objects/Metaobject) entries for a specific type. Metaobjects are [custom data structures](https://shopify.dev/docs/apps/build/metaobjects) that extend Shopify's data model with merchant-defined or app-defined content like size charts, product highlights, or custom sections.\n\nThe required `type` argument specifies which metaobject type to retrieve. You can sort results by `id` or `updated_at` using the `sortKey` argument.\n"
+	"Returns a paginated list of [`Metaobject`](https://shopify.dev/docs/api/storefront/current/objects/Metaobject) entries for a specific type. Metaobjects are [custom data structures](https://shopify.dev/docs/apps/build/metaobjects) that extend Shopify's data model with merchant-defined or app-defined content like size charts, product highlights, or custom sections.\n\nThe required `type` argument specifies which metaobject type to retrieve. You can sort results by `id`, `updated_at` or `created_at` using the `sortKey` argument.\n"
 	metaobjects(
 		"""
 		Returns the elements that come after the specified cursor.
@@ -11917,7 +12439,7 @@ type QueryRoot {
 		reverse: Boolean = false
 
 		"""
-		The key of a field to sort with. Supports "id" and "updated_at".
+		The key of a field to sort with. Supports "id", "updated_at" and "created_at".
 		"""
 		sortKey: String
 
@@ -12025,13 +12547,6 @@ type QueryRoot {
 		query: String!
 
 		"""
-		Specifies the list of resource fields to use for search. The default fields searched on are TITLE, PRODUCT_TYPE, VARIANT_TITLE, and VENDOR. For the best search experience, you should search on the default field set.
-
-		The input must not contain more than `250` values.
-		"""
-		searchableFields: [SearchableField!]
-
-		"""
 		The types of resources to search for.
 
 		The input must not contain more than `250` values.
@@ -12136,7 +12651,7 @@ type QueryRoot {
 	"Returns all public Storefront [API versions](https://shopify.dev/docs/api/storefront/current/objects/ApiVersion), including supported, release candidate, and unstable versions.\n"
 	publicApiVersions: [ApiVersion!]!
 
-	"Returns paginated search results for [`Product`](https://shopify.dev/docs/api/storefront/current/objects/Product), [`Page`](https://shopify.dev/docs/api/storefront/current/objects/Page), and [`Article`](https://shopify.dev/docs/api/storefront/current/objects/Article) resources based on a query string. Results are sorted by relevance by default.\n\nThe response includes the total result count and available product filters for building [faceted search interfaces](https://shopify.dev/docs/storefronts/headless/building-with-the-storefront-api/products-collections/filter-products). Use the [`prefix`](https://shopify.dev/docs/api/storefront/current/enums/SearchPrefixQueryType) argument to enable partial word matching on the last search term, allowing queries like \"winter snow\" to match \"snowboard\" or \"snowshoe\".\n"
+	"Returns paginated search results for [`Product`](https://shopify.dev/docs/api/storefront/current/objects/Product), [`Page`](https://shopify.dev/docs/api/storefront/current/objects/Page), and [`Article`](https://shopify.dev/docs/api/storefront/current/objects/Article) resources based on a query string. Results are sorted by relevance by default.\n\nThe response includes the total result count and available product filters for building [faceted search interfaces](https://shopify.dev/docs/storefronts/headless/building-with-the-storefront-api/products-collections/filter-products). A search returns up to 1,000 results. When product results are included, a search returns up to 2 pages or articles, on the first page of results only. To get more pages and articles, run a separate search with `types: [PAGE, ARTICLE]`. Product results match partial words automatically. For page and article results, use the [`prefix`](https://shopify.dev/docs/api/storefront/current/enums/SearchPrefixQueryType) argument to match partial words on the last search term, so that a query like \"winter snow\" can match pages that contain \"snowboard\" or \"snowshoe\".\n"
 	search(
 		"""
 		Returns the elements that come after the specified cursor.
@@ -12159,7 +12674,7 @@ type QueryRoot {
 		last: Int
 
 		"""
-		Specifies whether to perform a partial word match on the last search term.
+		For page and article results, specifies whether to match partial words on the last search term. Product results match partial words automatically.
 		"""
 		prefix: SearchPrefixQueryType
 
@@ -12201,7 +12716,7 @@ type QueryRoot {
 	"Returns the [`Shop`](https://shopify.dev/docs/api/storefront/current/objects/Shop) associated with the storefront access token. The `Shop` object provides general store information such as the shop name, description, and primary domain.\n\nUse this query to access data like store policies, [`PaymentSettings`](https://shopify.dev/docs/api/storefront/current/objects/PaymentSettings), [`Brand`](https://shopify.dev/docs/api/storefront/current/objects/Brand) configuration, and shipping destinations. It also exposes [`ShopPayInstallmentsPricing`](https://shopify.dev/docs/api/storefront/current/objects/ShopPayInstallmentsPricing) and [`SocialLoginProvider`](https://shopify.dev/docs/api/storefront/current/objects/SocialLoginProvider) options for customer accounts.\n"
 	shop: Shop!
 
-	"Returns sitemap data for a specific resource type, enabling headless storefronts to generate XML sitemaps for search engine optimization. The query provides a page count and paginated access to resources like [`Product`](https://shopify.dev/docs/api/storefront/current/objects/Product), [`Collection`](https://shopify.dev/docs/api/storefront/current/objects/Collection), [`Page`](https://shopify.dev/docs/api/storefront/current/objects/Page), and [`Blog`](https://shopify.dev/docs/api/storefront/current/objects/Blog) objects.\n\nWhen paginating through resources, the number of items per page varies from 0 to 250, and empty pages can occur without indicating the end of results. Always check [`hasNextPage`](https://shopify.dev/docs/api/storefront/current/objects/PaginatedSitemapResources#field-PaginatedSitemapResources.fields.hasNextPage) to determine if more pages are available.\n"
+	"Returns sitemap data for a specific resource type, enabling headless storefronts to generate XML sitemaps for search engine optimization. The query provides a page count and paginated access to resources like [`Product`](https://shopify.dev/docs/api/storefront/current/objects/Product), [`Collection`](https://shopify.dev/docs/api/storefront/current/objects/Collection), [`Page`](https://shopify.dev/docs/api/storefront/current/objects/Page), and [`Blog`](https://shopify.dev/docs/api/storefront/current/objects/Blog) objects.\n\nWhen paginating through resources, the number of items per page varies from 0 to 250, and empty pages can occur without indicating the end of results. Always check [`hasNextPage`](https://shopify.dev/docs/api/storefront/current/objects/PaginatedSitemapResources#field-PaginatedSitemapResources.fields.hasNextPage) to determine if more pages are available. Requests for sitemap resources might be throttled; see [`resources`](https://shopify.dev/docs/api/storefront/current/objects/Sitemap#field-Sitemap.fields.resources) for how throttled requests are reported.\n"
 	sitemap(
 		"""
 		The type of the resource for the sitemap.
@@ -12283,16 +12798,16 @@ type ScriptDiscountApplication implements DiscountApplication {
 }
 
 """
-Specifies whether to perform a partial word match on the last search term.
+For page and article results, specifies whether to match partial words on the last search term. Product results match partial words automatically.
 """
 enum SearchPrefixQueryType {
 	"""
-	Perform a partial word match on the last search term.
+	For page and article results, match partial words on the last search term.
 	"""
 	LAST
 
 	"""
-	Don't perform a partial word match on the last search term.
+	For page and article results, don't match partial words on the last search term.
 	"""
 	NONE
 }
@@ -12341,7 +12856,7 @@ type SearchResultItemConnection {
 	productFilters: [Filter!]!
 
 	"""
-	The total number of results.
+	The total number of results, up to a maximum of 1,000. If a search matches more than 1,000 results, then it returns 1,000, and pagination returns up to the first 1,000 results.
 	"""
 	totalCount: Int!
 }
@@ -12959,6 +13474,16 @@ type Shop implements HasMetafields & Node {
 	brand: Brand
 
 	"""
+	The shop's contact information.
+	"""
+	contactInformation: ShopPolicy
+
+	"""
+	Translations for customer accounts.
+	"""
+	customerAccountTranslations: [Translation!]
+
+	"""
 	The URL for the customer account (only present if shop has a customer account vanity domain).
 	"""
 	customerAccountUrl: String
@@ -12972,6 +13497,11 @@ type Shop implements HasMetafields & Node {
 	A globally-unique ID.
 	"""
 	id: ID!
+
+	"""
+	The shop's legal notice.
+	"""
+	legalNotice: ShopPolicy
 
 	"""
 	A [custom field](https://shopify.dev/docs/apps/build/custom-data), including its `namespace` and `key`, that's associated with a Shopify resource for the purposes of adding and storing additional information.
@@ -13046,9 +13576,19 @@ type Shop implements HasMetafields & Node {
 	shopPayInstallmentsPricing: ShopPayInstallmentsPricing
 
 	"""
+	The social login providers for customer accounts.
+	"""
+	socialLoginProviders: [SocialLoginProvider!]!
+
+	"""
 	The shop’s subscription policy.
 	"""
 	subscriptionPolicy: ShopPolicyWithDefault
+
+	"""
+	The shop's terms of sale.
+	"""
+	termsOfSale: ShopPolicy
 
 	"""
 	The shop’s terms of service.
@@ -13699,6 +14239,11 @@ type ShopPayPaymentRequestReceipt {
 	processingStatusType: String!
 
 	"""
+	The Shop user that authorized the payment request.
+	"""
+	shopUser: ShopPayPaymentRequestShopUser
+
+	"""
 	The token of the receipt.
 	"""
 	token: String!
@@ -13716,7 +14261,8 @@ type ShopPayPaymentRequestSession {
 	"""
 	The payment request associated with the Shop Pay payment request session.
 	"""
-	paymentRequest: ShopPayPaymentRequest!
+	paymentRequest: ShopPayPaymentRequest
+		@deprecated(reason: "This field is deprecated and will be removed in a future version.")
 
 	"""
 	The source identifier of the Shop Pay payment request session.
@@ -13797,6 +14343,16 @@ input ShopPayPaymentRequestShippingLineInput {
 	The label of the shipping line.
 	"""
 	label: String
+}
+
+"""
+Represents the Shop user that authorized a Shop Pay payment request.
+"""
+type ShopPayPaymentRequestShopUser {
+	"""
+	The public ID of the Shop user.
+	"""
+	publicId: String
 }
 
 """
@@ -13921,7 +14477,7 @@ type Sitemap {
 	"""
 	pagesCount: Count
 
-	"A list of sitemap's resources for a given type.\n\nImportant Notes:\n  - The number of items per page varies from 0 to 250.\n  - Empty pages (0 items) may occur and do not necessarily indicate the end of results.\n  - Always check `hasNextPage` to determine if more pages are available.\n"
+	"A list of sitemap's resources for a given type.\n\nImportant Notes:\n  - The number of items per page varies from 0 to 250.\n  - Empty pages (0 items) may occur and do not necessarily indicate the end of results.\n  - Always check `hasNextPage` to determine if more pages are available.\n\nRequests for sitemap resources might be throttled. When a request is throttled, `resources` returns `null` with an error whose `extensions.code` is `THROTTLED`, and the HTTP status is still 200. To detect throttling, check `extensions.code` rather than the error message. Treat a throttled page as failed rather than empty, and retry later.\n"
 	resources(
 		"""
 		The page number to fetch.
@@ -14046,10 +14602,20 @@ enum SitemapType {
 	PRODUCT
 }
 
-"Inventory information for a product variant at a physical store location that offers local pickup. Includes stock availability, quantity on hand, and estimated pickup readiness time. Availability also includes inventory that can be moved to the location through a store transfer route, so a variant can be available for pickup with no on-hand stock at the location.\n\nLocal pickup must be [enabled in the store's shipping settings](https://help.shopify.com/manual/shipping/setting-up-and-managing-your-shipping/local-methods/local-pickup) for this data to be returned. Results can be sorted by proximity to a customer's location using the `near` argument on the [`ProductVariant.storeAvailability`](https://shopify.dev/docs/api/storefront/current/objects/ProductVariant#field-ProductVariant.fields.storeAvailability) connection. \n\nLearn more about [supporting local pickup on storefronts](https://shopify.dev/docs/storefronts/headless/building-with-the-storefront-api/products-collections/local-pickup).\n"
+"""
+A social login provider for customer accounts.
+"""
+type SocialLoginProvider {
+	"""
+	The handle of the social login provider.
+	"""
+	handle: String!
+}
+
+"Inventory information for a product variant at a physical store location. Includes stock availability, quantity on hand, and estimated pickup readiness time. When the location offers local pickup, availability also includes inventory that can be moved to it through a store transfer route, so a variant can be available for pickup with no on-hand stock at the location.\n\nLocal pickup is [configured in the store's shipping settings](https://help.shopify.com/manual/shipping/setting-up-and-managing-your-shipping/local-methods/local-pickup), and a returned location isn't guaranteed to offer it. Results can be sorted by proximity to a customer's location using the `near` argument on the [`ProductVariant.storeAvailability`](https://shopify.dev/docs/api/storefront/current/objects/ProductVariant#field-ProductVariant.fields.storeAvailability) connection. \n\nLearn more about [supporting local pickup on storefronts](https://shopify.dev/docs/storefronts/headless/building-with-the-storefront-api/products-collections/local-pickup).\n"
 type StoreAvailability {
 	"""
-	Whether the product variant can be picked up at this location. This is `true` when the variant is in stock here, can be supplied through a store transfer from another location, or is sold with untracked or oversellable inventory (its inventory isn't tracked, or its inventory policy allows continuing to sell when out of stock). As a result, `available` can be `true` even when `quantityAvailable` is `0`.
+	Whether the product variant is available at this location. This is `true` when the variant is in stock here, can be supplied through a store transfer from another location when this location offers local pickup, or is sold with untracked or oversellable inventory (its inventory isn't tracked, or its inventory policy allows continuing to sell when out of stock). As a result, `available` can be `true` even when `quantityAvailable` is `0` or less. It doesn't mean the location offers local pickup.
 	"""
 	available: Boolean!
 
@@ -14362,6 +14928,21 @@ interface Trackable {
 	trackingParameters: String
 }
 
+"""
+Translation represents a translation of a key-value pair.
+"""
+type Translation {
+	"""
+	The key of the translation.
+	"""
+	key: String!
+
+	"""
+	The value of the translation.
+	"""
+	value: String!
+}
+
 "Represents an [RFC 3986](https://datatracker.ietf.org/doc/html/rfc3986) and\n[RFC 3987](https://datatracker.ietf.org/doc/html/rfc3987)-compliant URI string.\n\nFor example, `\"https://example.myshopify.com\"` is a valid URL. It includes a scheme (`https`) and a host\n(`example.myshopify.com`).\n"
 scalar URL
 
@@ -14571,6 +15152,11 @@ A redirect on the online store.
 """
 type UrlRedirect implements Node {
 	"""
+	The date and time when the URL redirect was created.
+	"""
+	createdAt: DateTime!
+
+	"""
 	The ID of the URL redirect.
 	"""
 	id: ID!
@@ -14695,6 +15281,11 @@ type Video implements Media & Node {
 	alt: String
 
 	"""
+	The date and time when the media was created.
+	"""
+	createdAt: DateTime!
+
+	"""
 	A globally-unique ID.
 	"""
 	id: ID!
@@ -14748,6 +15339,31 @@ type VideoSource {
 	The width of the video.
 	"""
 	width: Int!
+}
+
+"""
+The visitor's consent to data processing purposes for the shop. true means accepting the purposes, false means declining them, and null means that the visitor didn't express a preference.
+"""
+input VisitorConsent {
+	"""
+	The visitor accepts or rejects the analytics data processing purpose.
+	"""
+	analytics: Boolean
+
+	"""
+	The visitor accepts or rejects the first and third party marketing data processing purposes.
+	"""
+	marketing: Boolean
+
+	"""
+	The visitor accepts or rejects the preferences data processing purpose.
+	"""
+	preferences: Boolean
+
+	"""
+	The visitor accepts or rejects the sale or sharing of their data with third parties.
+	"""
+	saleOfData: Boolean
 }
 
 "Units of measurement for weight, supporting both metric and imperial systems. Used by [`ProductVariant`](https://shopify.dev/docs/api/storefront/current/objects/ProductVariant) to specify the unit for the variant's weight value.\n"
