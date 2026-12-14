@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SHOPIFY_ADMIN_API_URL } from '../../lib/constants';
 import { NEWSLETTER_TAG, subscribeToNewsletter } from './shopify-subscriber';
 
 const subscriber = {
@@ -47,7 +48,7 @@ describe('subscribeToNewsletter', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 
 		const search = requestAt(0);
-		expect(search.url).toBe('https://golfladiesfirst.myshopify.com/admin/api/2026-10/graphql.json');
+		expect(search.url).toBe(SHOPIFY_ADMIN_API_URL);
 		expect(search.headers).toMatchObject({ 'X-Shopify-Access-Token': 'test-admin-token' });
 		expect(search.body.variables).toEqual({ query: 'email:"newsletter+test@example.com"' });
 
