@@ -157,4 +157,17 @@ describe('subscribeToNewsletter', () => {
 			details: { fields: ['input.email'] },
 		});
 	});
+
+	it.each([
+		['a non-JSON body', new Response('<html>Bad gateway</html>')],
+		['missing data', Response.json({})],
+		['data in an unexpected shape', Response.json({ data: { customers: null } })],
+	])('reports %s as an unexpected response', async (_name, response) => {
+		fetchMock.mockResolvedValueOnce(response);
+
+		expect(await subscribeToNewsletter(subscriber)).toEqual({
+			ok: false,
+			message: 'Shopify find customer returned an unexpected response',
+		});
+	});
 });
