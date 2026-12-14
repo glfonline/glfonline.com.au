@@ -1,4 +1,4 @@
-const DEFAULT_ADMIN_API_URL = 'https://golfladiesfirst.myshopify.com/admin/api/2026-10/graphql.json';
+import { SHOPIFY_ADMIN_API_URL } from '../../lib/constants';
 
 /** Customer tag that marks every signup from the website form. */
 export const NEWSLETTER_TAG = 'Newsletter signup';
@@ -68,7 +68,7 @@ const SUBSCRIBED_CONSENT = {
 	marketingState: 'SUBSCRIBED',
 } as const;
 
-type UserErrors = Array<{ field?: string[] | null }>;
+type UserErrors = Array<{ field?: Array<string> | null }>;
 
 type FindCustomerData = {
 	customers: {
@@ -86,7 +86,7 @@ export async function subscribeToNewsletter(subscriber: NewsletterSubscriber): P
 	if (!accessToken) {
 		return { ok: false, message: 'Shopify Admin access token is not configured' };
 	}
-	const admin = createAdminClient(process.env.SHOPIFY_ADMIN_API_URL ?? DEFAULT_ADMIN_API_URL, accessToken);
+	const admin = createAdminClient(process.env.SHOPIFY_ADMIN_API_URL ?? SHOPIFY_ADMIN_API_URL, accessToken);
 	const tags = [NEWSLETTER_TAG, ...(GENDER_TAGS.has(subscriber.gender) ? [subscriber.gender] : [])];
 
 	const found = await admin<FindCustomerData>('find customer', FIND_CUSTOMER, {
