@@ -245,7 +245,7 @@ function CartSummary({
 			{placement === 'inline' && (
 				<PayPalMessages amount={Number(cart.cost.subtotalAmount.amount || 0)} placement="cart" />
 			)}
-			<p className="text-gray-600 text-sm">Taxes and shipping are calculated at checkout</p>
+			<p className="text-gray-600 text-sm">Taxes, shipping and discounts are calculated at checkout</p>
 
 			{cart.checkoutUrl && (
 				<>
