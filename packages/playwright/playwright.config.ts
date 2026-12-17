@@ -97,6 +97,7 @@ export default defineConfig({
 	 *
 	 * - If BASE_URL is set: Use external server (e.g., staging/production)
 	 * - If SKIP_WEB_SERVER is set: Don't start server (manual control)
+	 * - On CI: Serve the production build (run `pnpm run build:web` first)
 	 * - Otherwise: Start dev server automatically
 	 */
 	webServer: (() => {
@@ -108,6 +109,15 @@ export default defineConfig({
 		// Skip server startup if SKIP_WEB_SERVER is set
 		if (process.env.SKIP_WEB_SERVER) {
 			return;
+		}
+
+		// CI tests the built Worker, which is what ships.
+		if (process.env.CI) {
+			return {
+				command: `pnpm --filter @glfonline/web start --port ${PORT}`,
+				reuseExistingServer: false,
+				url: baseURL,
+			};
 		}
 
 		// Start dev server automatically
