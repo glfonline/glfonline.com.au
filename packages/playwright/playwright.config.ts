@@ -97,7 +97,7 @@ export default defineConfig({
 	 *
 	 * - If BASE_URL is set: Use external server (e.g., staging/production)
 	 * - If SKIP_WEB_SERVER is set: Don't start server (manual control)
-	 * - On CI: Serve the production build (run `pnpm run build:web` first)
+	 * - On CI: Build the web app and serve the production build
 	 * - Otherwise: Start dev server automatically
 	 */
 	webServer: (() => {
@@ -111,12 +111,15 @@ export default defineConfig({
 			return;
 		}
 
-		// CI tests the built Worker, which is what ships.
+		// CI tests the built Worker, which is what ships. The build is a Turbo
+		// cache hit when the workflow has already built the app.
 		if (process.env.CI) {
 			return {
-				command: `pnpm --filter @glfonline/web start --port ${PORT}`,
+				command: `pnpm -w build:web && pnpm --filter @glfonline/web start --port ${PORT}`,
 				reuseExistingServer: false,
 				url: baseURL,
+				/** Leaves room for an uncached build. */
+				timeout: 180_000,
 			};
 		}
 

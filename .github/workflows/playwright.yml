@@ -50,7 +50,9 @@ jobs:
       - name: 📥 Install Playwright Browsers
         run: pnpm exec playwright install --with-deps
 
-      # On CI, Playwright serves this production build with `wrangler dev`.
+      # Playwright serves this build with `wrangler dev`. Building in its own
+      # step keeps the build out of the tests' timing; Playwright's own build
+      # call is then a Turbo cache hit.
       - name: 🏗️ Build web app
         run: pnpm run build:web
 
