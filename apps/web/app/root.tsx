@@ -1,5 +1,5 @@
 import type { Storefront } from '@glfonline/shopify-client';
-import { createStorefront, SHOP_QUERY, SHOPIFY_API_VERSION } from '@glfonline/shopify-client';
+import { createStorefront, SHOP_QUERY } from '@glfonline/shopify-client';
 import { captureException } from '@sentry/react-router';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { defaultShouldDehydrateQuery, QueryClient } from '@tanstack/react-query';
@@ -28,6 +28,7 @@ import { LoadingProgress } from './components/loading-progress';
 import { MainLayout } from './components/main-layout';
 import { NotFound } from './components/not-found';
 import fontCssUrl from './font.css?url';
+import { SHOPIFY_STOREFRONT_API_URL } from './lib/constants';
 import { getMainNavigation } from './lib/get-main-navigation';
 import * as gtag from './lib/gtag';
 import { CART_QUERY_KEY } from './lib/use-cart';
@@ -41,9 +42,7 @@ export const middleware: Array<MiddlewareFunction> = [
 		context.set(
 			storefrontContext,
 			createStorefront({
-				apiUrl:
-					process.env.SHOPIFY_STOREFRONT_API_URL ??
-					`https://golfladiesfirst.myshopify.com/api/${SHOPIFY_API_VERSION}/graphql.json`,
+				apiUrl: process.env.SHOPIFY_STOREFRONT_API_URL ?? SHOPIFY_STOREFRONT_API_URL,
 				accessToken: process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN ?? '2288cabae0640a8f47933d6ed4116607',
 			}),
 		);

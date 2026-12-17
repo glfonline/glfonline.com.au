@@ -1,3 +1,4 @@
+import { SHOPIFY_API_VERSION } from '@glfonline/shopify-client';
 import { FacebookIcon } from '../components/vectors/facebook-icon';
 import { InstagramIcon } from '../components/vectors/instagram-icon';
 
@@ -6,6 +7,9 @@ export const SENTRY_DSN =
 export const CHANTALE_PHONE = '0431 248 847';
 const GORDON_PHONE = '0401 726 598';
 export const WEB_ADDRESS = 'https://www.glfonline.com.au';
+const SHOPIFY_STORE_URL = 'https://golfladiesfirst.myshopify.com';
+export const SHOPIFY_STOREFRONT_API_URL = `${SHOPIFY_STORE_URL}/api/${SHOPIFY_API_VERSION}/graphql.json`;
+export const SHOPIFY_ADMIN_API_URL = `${SHOPIFY_STORE_URL}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`;
 export const EMAIL_ADDRESS = 'info@glfonline.com.au';
 export const CONTACT_NUMBERS = [
 	{
