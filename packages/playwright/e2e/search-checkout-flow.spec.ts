@@ -25,6 +25,11 @@ async function addToCart(page: Page) {
 }
 
 test.describe('Search and checkout flow', () => {
+	// These journeys make several round trips to Shopify. WebKit takes 25 to 32s
+	// on CI, even against the production build, so the default 30s is too tight.
+	// See #398 for cutting the requests behind this.
+	test.describe.configure({ timeout: 60_000 });
+
 	test.beforeEach(async ({ page, baseURL }) => {
 		invariant(baseURL, 'Base URL must be defined');
 		await page.goto(baseURL);

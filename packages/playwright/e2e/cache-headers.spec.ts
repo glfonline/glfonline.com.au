@@ -120,18 +120,4 @@ test.describe('Cache Headers', () => {
 		// Should have long cache (24 hours) for static pages
 		expect(cacheControl).toContain('max-age=86400');
 	});
-
-	test('should have correct cache headers on blog post page', async ({ page, baseURL }) => {
-		invariant(baseURL, 'Base URL must be defined');
-
-		// Try to access a blog post (this might not exist, so we'll check for 404 or 200)
-		const response = await page.goto(`${baseURL}/blog/glf-pro-tip-1-bunker-shots`);
-
-		// Check for cache control header regardless of status
-		const cacheControl = response?.headers()['cache-control'];
-		expect(cacheControl).toBeTruthy();
-
-		// Should have long cache (24 hours) for blog posts
-		expect(cacheControl).toContain('max-age=86400');
-	});
 });

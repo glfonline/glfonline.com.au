@@ -80,6 +80,10 @@ describe('DiscountToast (browser)', () => {
 		const screen = await renderToast();
 		await expect.element(screen.getByRole('alertdialog')).toBeVisible();
 
+		// Hovering the toast pauses its timer, and an earlier test can leave the
+		// pointer where it renders, so move the pointer away first.
+		await userEvent.hover(screen.getByRole('link', { name: 'Other page' }).element());
+
 		vi.advanceTimersByTime(5900);
 		await expect.element(screen.getByRole('alertdialog')).toBeVisible();
 
