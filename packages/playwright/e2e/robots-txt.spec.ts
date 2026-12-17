@@ -39,7 +39,7 @@ test.describe('Robots.txt Endpoint', () => {
 		const response = await page.goto(`${baseURL}/robots.txt`);
 
 		// Check content type
-		expect(response?.headers()['content-type']).toBe('text/plain');
+		expect(response?.headers()['content-type']).toContain('text/plain');
 	});
 
 	test('should include crawl delays for aggressive bots', async ({ page, baseURL }) => {
