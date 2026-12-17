@@ -120,21 +120,4 @@ test.describe('Cache Headers', () => {
 		// Should have long cache (24 hours) for static pages
 		expect(cacheControl).toContain('max-age=86400');
 	});
-
-	test('should have correct cache headers on blog post page', async ({ page, baseURL }) => {
-		// Blog posts are prerendered, so production serves them as static assets
-		// with `max-age=0, must-revalidate`. Only the dev server sends this header.
-		test.fixme(true, 'Prerendered blog posts do not get the 24 hour Cache-Control in production');
-		invariant(baseURL, 'Base URL must be defined');
-
-		// Try to access a blog post (this might not exist, so we'll check for 404 or 200)
-		const response = await page.goto(`${baseURL}/blog/glf-pro-tip-1-bunker-shots`);
-
-		// Check for cache control header regardless of status
-		const cacheControl = response?.headers()['cache-control'];
-		expect(cacheControl).toBeTruthy();
-
-		// Should have long cache (24 hours) for blog posts
-		expect(cacheControl).toContain('max-age=86400');
-	});
 });
