@@ -14,6 +14,7 @@ export type FieldMessageProps = {
 	message: string;
 	id?: string;
 	tone: Tone;
+	className?: string;
 };
 
 /**
@@ -21,7 +22,7 @@ export type FieldMessageProps = {
  * not associated with a single field control (field-level errors are rendered
  * by the React Aria field components via `<FieldError>`).
  */
-export function FieldMessage({ message, id, tone }: FieldMessageProps) {
+export function FieldMessage({ className, message, id, tone }: FieldMessageProps) {
 	const Icon = messageIconMap[tone];
 
 	return (
@@ -31,11 +32,14 @@ export function FieldMessage({ message, id, tone }: FieldMessageProps) {
 				tone === 'positive' && 'text-green-600',
 				tone === 'neutral' && 'text-gray-600',
 				'flex items-start gap-1 text-sm',
+				className,
 			)}
 			role={tone === 'critical' ? 'alert' : undefined}
 		>
 			{Icon && <Icon className="h-5 w-5 shrink-0" />}
-			<span id={id}>{message}</span>
+			<span className="wrap-anywhere min-w-0" id={id}>
+				{message}
+			</span>
 		</div>
 	);
 }

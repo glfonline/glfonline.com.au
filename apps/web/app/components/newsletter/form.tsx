@@ -1,17 +1,15 @@
-import { mergeForm, revalidateLogic, useSelector } from '@tanstack/react-form';
+import { revalidateLogic } from '@tanstack/react-form';
 import { formOptions, useTransform } from '@tanstack/react-form-remix';
-import { clsx } from 'clsx';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFetcher } from 'react-router';
-import { Turnstile } from 'react-turnstile';
 import { focusFirstInvalidField } from '../../lib/focus-first-invalid-field';
 import { useAppForm } from '../../lib/form-context';
-import { getErrorMessage, getFormErrors, hasFieldErrors } from '../../lib/form-utils';
-import { ClientOnly } from '../../lib/use-client-only-mount';
+import { getServerFormError, mergeServerErrors } from '../../lib/form-utils';
 import { Button } from '../design-system/button';
 import { FieldMessage } from '../design-system/field';
 import { Heading } from '../design-system/heading';
 import type { action } from './action';
+import type { NewsletterSchema } from './schema';
 import { newsletterSchema } from './schema';
 
 const formOpts = formOptions({
@@ -29,7 +27,12 @@ const formOpts = formOptions({
 	},
 });
 
-export function NewsletterSignup() {
+type NewsletterSignupProps = {
+	/** Seed values, e.g. dev fixtures. */
+	defaultValues?: Partial<NewsletterSchema>;
+};
+
+export function NewsletterSignup({ defaultValues }: NewsletterSignupProps = {}) {
 	const formRef = useRef<HTMLFormElement>(null);
 	const fetcher = useFetcher<typeof action>({
 		key: 'newsletter-form',
@@ -37,17 +40,12 @@ export function NewsletterSignup() {
 
 	const form = useAppForm({
 		...formOpts,
+		defaultValues: { ...formOpts.defaultValues, ...defaultValues },
 		validationLogic: revalidateLogic({
 			mode: 'submit',
 			modeAfterSubmission: 'blur',
 		}),
-		transform: useTransform(
-			(baseForm) => {
-				const formState = fetcher.data?.type === 'error' ? fetcher.data.formState : undefined;
-				return mergeForm(baseForm, formState ?? {});
-			},
-			[fetcher.data],
-		),
+		transform: useTransform((baseForm) => mergeServerErrors(baseForm, fetcher.data), [fetcher.data]),
 		onSubmit: ({ value }) => {
 			// biome-ignore lint/nursery/noFloatingPromises: no need to block by awaiting a fetcher
 			fetcher.submit(value, {
@@ -61,14 +59,15 @@ export function NewsletterSignup() {
 		},
 	});
 
-	const formErrors = useSelector(form.store, getFormErrors);
-	const hasFieldsWithErrors = useSelector(form.store, hasFieldErrors);
+	const isIdle = fetcher.state === 'idle';
+	const isPending = !isIdle;
+	const formError = isIdle ? getServerFormError(fetcher.data) : undefined;
+	const showSuccessMessage = isIdle && fetcher.data?.type === 'success';
 
-	// Only show form-level errors if there are no field-level errors
-	const showFormErrors = formErrors.length > 0 && !hasFieldsWithErrors;
-
-	// Only show success message if form was successfully submitted and there are no errors
-	const showSuccessMessage = fetcher.data?.type === 'success' && formErrors.length === 0 && fetcher.state === 'idle';
+	// Clear the form once the server accepts it, so it can't be sent twice by accident.
+	useEffect(() => {
+		if (fetcher.state === 'idle' && fetcher.data?.type === 'success') form.reset();
+	}, [fetcher.state, fetcher.data, form]);
 
 	return (
 		<article className="mx-auto w-full max-w-7xl bg-gray-100" id="signup">
@@ -90,11 +89,17 @@ export function NewsletterSignup() {
 					}}
 					ref={formRef}
 				>
-					<div className="grid w-full gap-6 sm:grid-cols-4">
+					<div className="grid w-full gap-x-6 gap-y-2 sm:grid-cols-4">
 						<form.AppField name="first_name">
 							{(field) => (
 								<div className="sm:col-span-2">
-									<field.TextField autoComplete="given-name" label="First name" />
+									<field.TextField
+										autoCapitalize="words"
+										autoComplete="given-name"
+										autoCorrect="off"
+										label="First name"
+										spellCheck={false}
+									/>
 								</div>
 							)}
 						</form.AppField>
@@ -102,7 +107,13 @@ export function NewsletterSignup() {
 						<form.AppField name="last_name">
 							{(field) => (
 								<div className="sm:col-span-2">
-									<field.TextField autoComplete="family-name" label="Last name" />
+									<field.TextField
+										autoCapitalize="words"
+										autoComplete="family-name"
+										autoCorrect="off"
+										label="Last name"
+										spellCheck={false}
+									/>
 								</div>
 							)}
 						</form.AppField>
@@ -110,7 +121,13 @@ export function NewsletterSignup() {
 						<form.AppField name="email">
 							{(field) => (
 								<div className="sm:col-span-4">
-									<field.TextField autoComplete="email" label="Email address" type="email" />
+									<field.TextField
+										autoComplete="email"
+										autoCorrect="off"
+										label="Email address"
+										spellCheck={false}
+										type="email"
+									/>
 								</div>
 							)}
 						</form.AppField>
@@ -126,59 +143,41 @@ export function NewsletterSignup() {
 						</form.AppField>
 
 						<form.AppField name="token">
-							{(field) => (
-								<div className="flex min-h-16.25 items-center sm:col-span-4">
-									<ClientOnly>
-										{() => (
-											<Turnstile
-												className="*:w-full!"
-												onVerify={field.handleChange}
-												sitekey="0x4AAAAAAAC-VGG5RS47Tgsn"
-												size="normal"
-												style={{ width: '100%' }}
-												theme="light"
-											/>
-										)}
-									</ClientOnly>
-									<input name={field.name} type="hidden" value={field.state.value} />
-								</div>
-							)}
+							{(field) => <field.Turnstile className="sm:col-span-4" resetSignal={fetcher.data} />}
 						</form.AppField>
 
 						<form.Subscribe selector={(state) => state.isSubmitting}>
 							{(isSubmitting) => (
-								<Button
-									className="sm:col-span-4"
-									isLoading={isSubmitting || fetcher.state === 'loading'}
-									type="submit"
-									variant="neutral"
-								>
+								<Button className="sm:col-span-4" isLoading={isSubmitting || isPending} type="submit" variant="neutral">
 									Join
 								</Button>
 							)}
 						</form.Subscribe>
 
-						{showFormErrors && (
-							<div aria-live="polite" className="sm:col-span-4" role="alert">
-								{formErrors.map((error, index) => (
+						{/* One reserved line for the response, so the error or thank-you message doesn't push the content below. */}
+						<div className="min-h-5 sm:col-span-4">
+							{formError ? (
+								<FieldMessage
+									className="starting:opacity-0 transition-opacity duration-200 ease-ui"
+									id="newsletter-form-error"
+									message={formError}
+									tone="critical"
+								/>
+							) : null}
+							{/* Always mounted so the live region exists before its content changes; otherwise screen readers may not announce it. */}
+							<div aria-live="polite" role="status">
+								{showSuccessMessage ? (
 									<FieldMessage
-										id={`form-error-${index}`}
-										key={index}
-										message={getErrorMessage(error)}
-										tone="critical"
+										className="starting:opacity-0 transition-opacity duration-200 ease-ui"
+										message="Thank you for subscribing!"
+										tone="positive"
 									/>
-								))}
+								) : null}
 							</div>
-						)}
+						</div>
 					</div>
 				</fetcher.Form>
 				<div className="prose text-center text-gray-600">
-					{/* Always mounted so the live region is established before its content
-					    changes; otherwise screen readers may not announce the message.
-					    Visually hidden until it has content. */}
-					<div aria-live="polite" className={clsx(showSuccessMessage ? undefined : 'sr-only')} role="status">
-						{showSuccessMessage ? <p>Thank you for subscribing!</p> : null}
-					</div>
 					<p>* by clicking join, you agree to receive our newsletter as well as top tips to improve your game</p>
 				</div>
 			</div>

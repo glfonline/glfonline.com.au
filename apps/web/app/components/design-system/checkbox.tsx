@@ -27,18 +27,21 @@ export function Checkbox({ label, errorMessage, className, isRequired, ...fieldP
 			isRequired={isRequired}
 			validationBehavior="aria"
 		>
-			<CheckboxButton className="group flex items-start gap-3 text-gray-700 text-sm data-disabled:text-gray-400">
+			<CheckboxButton className="group flex touch-manipulation items-start gap-3 text-gray-700 text-sm data-disabled:text-gray-400">
 				<span className="flex h-5 items-center">
-					<span className="flex h-4 w-4 items-center justify-center rounded border border-gray-300 bg-white text-white transition group-data-invalid:border-red-500 group-data-selected:border-brand-600 group-data-selected:bg-brand-600 group-data-focused:ring group-data-focused:ring-brand-500 group-data-focused:ring-offset-2">
+					<span className="flex h-4 w-4 items-center justify-center rounded border border-gray-300 bg-white text-white group-data-invalid:border-red-500 group-data-selected:border-brand-600 group-data-selected:bg-brand-600 group-data-focused:ring group-data-focused:ring-brand-500 group-data-focused:ring-offset-2">
 						<CheckIcon className="h-3.5 w-3.5 opacity-0 group-data-selected:opacity-100" />
 					</span>
 				</span>
 				<span className="select-none">{label}</span>
 			</CheckboxButton>
-			<FieldError className="flex items-start gap-1 text-red-600 text-sm">
-				<ExclamationCircleIcon className="h-5 w-5 shrink-0" />
-				<span>{errorMessage}</span>
-			</FieldError>
+			{/* Reserve one line so an error appearing or clearing doesn't move the fields below. */}
+			<div className="min-h-5">
+				<FieldError className="flex items-start gap-1 text-red-600 text-sm">
+					<ExclamationCircleIcon className="h-5 w-5 shrink-0" />
+					<span className="wrap-anywhere min-w-0">{errorMessage}</span>
+				</FieldError>
+			</div>
 		</CheckboxField>
 	);
 }

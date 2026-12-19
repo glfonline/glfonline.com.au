@@ -7,6 +7,8 @@ import type { TextAreaProps } from '../components/design-system/text-area';
 import { TextArea } from '../components/design-system/text-area';
 import type { TextFieldProps } from '../components/design-system/text-field';
 import { TextField } from '../components/design-system/text-field';
+import type { TurnstileFieldProps } from '../components/turnstile-field';
+import { TurnstileField } from '../components/turnstile-field';
 import { isFieldRequired } from './get-required-fields';
 
 const { fieldContext, formContext, useFieldContext } = createFormHookContexts();
@@ -21,6 +23,8 @@ type TextAreaFieldProps = Omit<TextAreaProps, FieldBound> & { required?: boolean
 type CheckboxFieldProps = Omit<CheckboxProps, FieldBound | 'isSelected'> & { required?: boolean };
 
 type RadioGroupFieldProps = Omit<RadioGroupProps, FieldBound> & { required?: boolean };
+
+type TurnstileFieldFieldProps = Omit<TurnstileFieldProps, FieldBound | 'onClear'>;
 
 function FormTextField({ required, ...props }: TextFieldFieldProps) {
 	const field = useFieldContext<string>();
@@ -82,12 +86,32 @@ function FormRadioGroup({ required, ...props }: RadioGroupFieldProps) {
 	);
 }
 
+function FormTurnstile(props: TurnstileFieldFieldProps) {
+	const field = useFieldContext<string>();
+	return (
+		<TurnstileField
+			{...props}
+			errorMessage={field.state.meta.errors[0]?.message}
+			name={field.name}
+			onChange={(token) => {
+				field.handleChange(token);
+				// Validation re-runs on blur after the first submit. The widget has no
+				// blur to speak of, so blur here to clear a stale "complete the check" error.
+				field.handleBlur();
+			}}
+			onClear={() => field.handleChange('')}
+			value={field.state.value}
+		/>
+	);
+}
+
 export const { useAppForm } = createFormHook({
 	fieldComponents: {
 		Checkbox: FormCheckbox,
 		RadioGroup: FormRadioGroup,
 		TextArea: FormTextArea,
 		TextField: FormTextField,
+		Turnstile: FormTurnstile,
 	},
 	fieldContext,
 	formComponents: {},

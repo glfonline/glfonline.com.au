@@ -1,61 +1,36 @@
-/**
- * Extracts a string message from an error object. Handles strings, objects with message properties, Error instances,
- * ZodError, and other types.
- */
-export function getErrorMessage(error: unknown): string {
-	if (typeof error === 'string') return error;
-	if (error instanceof Error) return error.message;
+import { mergeForm } from '@tanstack/react-form';
 
-	// Handle ZodError instances
-	if (error && typeof error === 'object' && 'issues' in error && Array.isArray(error.issues)) {
-		const zodError = error as {
-			issues: Array<{
-				message: string;
-			}>;
-		};
-		if (zodError.issues.length > 0) {
-			return zodError.issues[0]?.message ?? 'Validation error';
-		}
-	}
-
-	if (error && typeof error === 'object') {
-		if ('message' in error && typeof error.message === 'string') {
-			return error.message;
-		}
-		// Try to extract any useful string property
-		const errorObj = error as Record<string, unknown>;
-		for (const key of ['error', 'msg', 'text']) {
-			if (key in errorObj && typeof errorObj[key] === 'string') {
-				return errorObj[key] as string;
-			}
-		}
-	}
-
-	return 'An error occurred';
-}
-
-/**
- * Extracts form-level errors from form state. Only returns server-side errors (meta.errors) since client-side
- * validation errors should be shown at the field level, not in the live region.
- */
-export function getFormErrors(formState: {
-	errors: Array<unknown>;
+type ServerFormStateLike = {
+	errorMap?: {
+		onServer?: unknown;
+	};
 	meta?: {
 		errors?: Array<{
 			message: string;
 		}>;
 	};
-}): Array<unknown> {
-	return formState.meta?.errors ?? [];
+};
+
+type FetcherDataLike = { type: 'success' } | { type: 'error'; formState: ServerFormStateLike } | undefined;
+
+/**
+ * Merges a server response's field errors into the form.
+ *
+ * Only `errorMap` is merged. Server error responses carry `values: undefined` (from `initialFormState`), and merging that
+ * would wipe everything the user typed. Form-level errors (`meta`) are not part of the form store, so they are read
+ * from the response with `getServerFormError` instead.
+ */
+export function mergeServerErrors<TForm extends Parameters<typeof mergeForm>[0]>(
+	baseForm: TForm,
+	data: FetcherDataLike,
+): TForm {
+	const errorMap = data?.type === 'error' ? data.formState.errorMap : undefined;
+	if (!errorMap) return baseForm;
+	return mergeForm(baseForm, { errorMap } as Parameters<typeof mergeForm>[1]) as TForm;
 }
 
-/** Checks if there are any field-level errors in the form state. */
-export function hasFieldErrors(formState: {
-	errorMap?: {
-		onServer?: Record<string, string | undefined>;
-	};
-}): boolean {
-	const errorMap = formState.errorMap?.onServer;
-	if (!errorMap) return false;
-	return Object.keys(errorMap).length > 0;
+/** The first form-level (not field-level) error message in a server response, if any. */
+export function getServerFormError(data: FetcherDataLike): string | undefined {
+	if (data?.type !== 'error') return undefined;
+	return data.formState.meta?.errors?.[0]?.message;
 }
