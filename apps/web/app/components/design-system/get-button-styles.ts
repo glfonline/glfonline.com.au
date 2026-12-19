@@ -2,7 +2,12 @@ import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
 
 export const getButtonStyles = cva(
-	'inline-flex touch-manipulation select-none items-center justify-center gap-2 whitespace-nowrap border font-bold uppercase transition duration-300 focus:outline-hidden focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
+	[
+		'inline-flex touch-manipulation select-none items-center justify-center gap-2 whitespace-nowrap border font-bold uppercase focus:outline-hidden focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
+		// Colour changes use a gentle `ease`; the press uses the strong ease-out curve so it registers instantly.
+		'[transition:color_150ms_ease,background-color_150ms_ease,border-color_150ms_ease,opacity_150ms_ease,scale_160ms_var(--ease-ui)]',
+		'enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100',
+	],
 	{
 		variants: {
 			variant: {

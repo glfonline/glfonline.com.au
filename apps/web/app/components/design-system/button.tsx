@@ -45,14 +45,21 @@ export function Button({
 			type={type}
 		>
 			{/* The label stays in place (transparent while loading) so the button never changes size or reflows. */}
-			<span className={clsx('inline-flex items-center gap-2', isLoading && 'opacity-0')}>{children}</span>
+			<span
+				className={clsx(
+					'inline-flex items-center gap-2 transition-opacity duration-150 ease-ui',
+					isLoading && 'opacity-0',
+				)}
+			>
+				{children}
+			</span>
 			<span
 				aria-live="assertive"
 				className={clsx(isLoading ? 'absolute inset-0 flex items-center justify-center' : 'sr-only')}
 			>
 				{isLoading && (
 					<>
-						<Spinner />
+						<Spinner className="starting:opacity-0 transition-opacity duration-150 ease-ui" />
 						<span className="sr-only">Loading</span>
 					</>
 				)}

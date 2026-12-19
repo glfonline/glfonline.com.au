@@ -32,7 +32,7 @@ export type TextFieldProps = {
 // The control is a real <input>, so native `focus:` matches the previous
 // design system (a ring on any focus — mouse or keyboard).
 export const fieldControlClasses =
-	'block w-full border border-gray-300 bg-white transition focus:border-brand-300 focus:ring focus:ring-brand-400 focus:ring-offset-2 group-data-invalid:border-red-300 group-data-invalid:focus:border-red-300 group-data-invalid:focus:ring-red-400';
+	'block w-full border border-gray-300 bg-white focus:border-brand-300 focus:ring focus:ring-brand-400 focus:ring-offset-2 group-data-invalid:border-red-300 group-data-invalid:focus:border-red-300 group-data-invalid:focus:ring-red-400';
 
 export function TextField({
 	label,

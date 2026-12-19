@@ -120,6 +120,9 @@
 	/* Ring width - customize default to match v3 behavior (3px instead of 1px) */
 	--default-ring-width: 3px;
 
+	/* Easing: strong ease-out for UI that enters or responds to a press */
+	--ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
+
 	/* Animations */
 	--animate-accordion-down: accordion-down 0.2s ease-out;
 	--animate-accordion-up: accordion-up 0.2s ease-out;
