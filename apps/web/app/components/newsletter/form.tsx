@@ -156,10 +156,23 @@ export function NewsletterSignup({ defaultValues }: NewsletterSignupProps = {}) 
 
 						{/* One reserved line for the response, so the error or thank-you message doesn't push the content below. */}
 						<div className="min-h-5 sm:col-span-4">
-							{formError ? <FieldMessage id="newsletter-form-error" message={formError} tone="critical" /> : null}
+							{formError ? (
+								<FieldMessage
+									className="starting:opacity-0 transition-opacity duration-200 ease-ui"
+									id="newsletter-form-error"
+									message={formError}
+									tone="critical"
+								/>
+							) : null}
 							{/* Always mounted so the live region exists before its content changes; otherwise screen readers may not announce it. */}
 							<div aria-live="polite" role="status">
-								{showSuccessMessage ? <FieldMessage message="Thank you for subscribing!" tone="positive" /> : null}
+								{showSuccessMessage ? (
+									<FieldMessage
+										className="starting:opacity-0 transition-opacity duration-200 ease-ui"
+										message="Thank you for subscribing!"
+										tone="positive"
+									/>
+								) : null}
 							</div>
 						</div>
 					</div>

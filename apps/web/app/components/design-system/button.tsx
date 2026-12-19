@@ -59,7 +59,7 @@ export function Button({
 			>
 				{isLoading && (
 					<>
-						<Spinner className="starting:opacity-0 transition-opacity duration-150 ease-ui" />
+						<Spinner className="text-current starting:opacity-0 transition-opacity duration-150 ease-ui" />
 						<span className="sr-only">Loading</span>
 					</>
 				)}
