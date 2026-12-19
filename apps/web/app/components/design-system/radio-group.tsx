@@ -45,7 +45,7 @@ export function RadioGroup({
 	return (
 		<AriaRadioGroup
 			{...fieldProps}
-			className={clsx('flex flex-col gap-4', className)}
+			className={clsx('flex flex-col gap-1', className)}
 			isInvalid={Boolean(errorMessage)}
 			isRequired={isRequired}
 			validationBehavior="aria"
@@ -56,7 +56,7 @@ export function RadioGroup({
 					{description}
 				</Text>
 			) : null}
-			<div className="mt-4 space-y-4 sm:flex sm:items-center sm:space-x-10 sm:space-y-0">
+			<div className="mt-3 space-y-4 sm:flex sm:items-center sm:space-x-10 sm:space-y-0">
 				{options.map((option) => {
 					const { label, value } = toOption(option);
 					return (
@@ -71,10 +71,13 @@ export function RadioGroup({
 					);
 				})}
 			</div>
-			<FieldError className="flex items-start gap-1 text-red-600 text-sm">
-				<ExclamationCircleIcon className="h-5 w-5 shrink-0" />
-				<span className="wrap-anywhere min-w-0">{errorMessage}</span>
-			</FieldError>
+			{/* Reserve one line so an error appearing or clearing doesn't move the fields below. */}
+			<div className="min-h-5">
+				<FieldError className="flex items-start gap-1 text-red-600 text-sm">
+					<ExclamationCircleIcon className="h-5 w-5 shrink-0" />
+					<span className="wrap-anywhere min-w-0">{errorMessage}</span>
+				</FieldError>
+			</div>
 		</AriaRadioGroup>
 	);
 }

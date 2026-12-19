@@ -1,6 +1,5 @@
 import { revalidateLogic } from '@tanstack/react-form';
 import { formOptions, useTransform } from '@tanstack/react-form-remix';
-import { clsx } from 'clsx';
 import { useEffect, useRef } from 'react';
 import { useFetcher } from 'react-router';
 import { focusFirstInvalidField } from '../../lib/focus-first-invalid-field';
@@ -90,7 +89,7 @@ export function NewsletterSignup({ defaultValues }: NewsletterSignupProps = {}) 
 					}}
 					ref={formRef}
 				>
-					<div className="grid w-full gap-6 sm:grid-cols-4">
+					<div className="grid w-full gap-x-6 gap-y-2 sm:grid-cols-4">
 						<form.AppField name="first_name">
 							{(field) => (
 								<div className="sm:col-span-2">
@@ -137,20 +136,17 @@ export function NewsletterSignup({ defaultValues }: NewsletterSignupProps = {}) 
 							)}
 						</form.Subscribe>
 
-						{formError ? (
-							<div className="sm:col-span-4">
-								<FieldMessage id="newsletter-form-error" message={formError} tone="critical" />
+						{/* One reserved line for the response, so the error or thank-you message doesn't push the content below. */}
+						<div className="min-h-5 sm:col-span-4">
+							{formError ? <FieldMessage id="newsletter-form-error" message={formError} tone="critical" /> : null}
+							{/* Always mounted so the live region exists before its content changes; otherwise screen readers may not announce it. */}
+							<div aria-live="polite" role="status">
+								{showSuccessMessage ? <FieldMessage message="Thank you for subscribing!" tone="positive" /> : null}
 							</div>
-						) : null}
+						</div>
 					</div>
 				</fetcher.Form>
 				<div className="prose text-center text-gray-600">
-					{/* Always mounted so the live region is established before its content
-					    changes; otherwise screen readers may not announce the message.
-					    Visually hidden until it has content. */}
-					<div aria-live="polite" className={clsx(showSuccessMessage ? undefined : 'sr-only')} role="status">
-						{showSuccessMessage ? <p>Thank you for subscribing!</p> : null}
-					</div>
 					<p>* by clicking join, you agree to receive our newsletter as well as top tips to improve your game</p>
 				</div>
 			</div>

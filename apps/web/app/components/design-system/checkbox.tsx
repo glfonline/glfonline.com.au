@@ -35,10 +35,13 @@ export function Checkbox({ label, errorMessage, className, isRequired, ...fieldP
 				</span>
 				<span className="select-none">{label}</span>
 			</CheckboxButton>
-			<FieldError className="flex items-start gap-1 text-red-600 text-sm">
-				<ExclamationCircleIcon className="h-5 w-5 shrink-0" />
-				<span className="wrap-anywhere min-w-0">{errorMessage}</span>
-			</FieldError>
+			{/* Reserve one line so an error appearing or clearing doesn't move the fields below. */}
+			<div className="min-h-5">
+				<FieldError className="flex items-start gap-1 text-red-600 text-sm">
+					<ExclamationCircleIcon className="h-5 w-5 shrink-0" />
+					<span className="wrap-anywhere min-w-0">{errorMessage}</span>
+				</FieldError>
+			</div>
 		</CheckboxField>
 	);
 }

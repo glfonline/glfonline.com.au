@@ -112,8 +112,9 @@ export async function action({ request }: ActionFunctionArgs): Promise<ContactAc
 	}
 }
 
-const VERIFICATION_FAILED_MESSAGE = "We couldn't verify you're not a robot. Please try again.";
-const SEND_FAILED_MESSAGE = `Sorry, your message couldn't be sent. Please try again, or email us at ${EMAIL_ADDRESS}.`;
+// Kept to one line on a phone: the form reserves a single line for this message.
+const VERIFICATION_FAILED_MESSAGE = 'Verification failed, please try again.';
+const SEND_FAILED_MESSAGE = 'Message not sent, please try again.';
 
 function escapeHtml(value: string) {
 	return value

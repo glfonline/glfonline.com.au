@@ -1,3 +1,4 @@
+import { clsx } from 'clsx';
 import { useEffect, useRef } from 'react';
 import type { BoundTurnstileObject } from 'react-turnstile';
 import { Turnstile } from 'react-turnstile';
@@ -45,7 +46,7 @@ export function TurnstileField({
 	const errorId = `${name}-error`;
 
 	return (
-		<div className={className}>
+		<div className={clsx('flex flex-col gap-1', className)}>
 			<div className="flex min-h-16.25 items-center">
 				<ClientOnly>
 					{() => (
@@ -71,7 +72,10 @@ export function TurnstileField({
 					value={value}
 				/>
 			</div>
-			{errorMessage ? <FieldMessage id={errorId} message={errorMessage} tone="critical" /> : null}
+			{/* Reserve one line: the error clears when the widget verifies, which must not move the submit button. */}
+			<div className="min-h-5">
+				{errorMessage ? <FieldMessage id={errorId} message={errorMessage} tone="critical" /> : null}
+			</div>
 		</div>
 	);
 }

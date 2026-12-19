@@ -1,6 +1,5 @@
 import { revalidateLogic } from '@tanstack/react-form';
 import { formOptions, useTransform } from '@tanstack/react-form-remix';
-import { clsx } from 'clsx';
 import { useEffect, useRef } from 'react';
 import { Link, useFetcher } from 'react-router';
 import { focusFirstInvalidField } from '../../lib/focus-first-invalid-field';
@@ -85,7 +84,7 @@ export function ContactForm({ defaultValues }: ContactFormProps = {}) {
 				</div>
 				<fetcher.Form
 					action="/api/contact"
-					className="grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-8"
+					className="grid grid-cols-1 gap-y-2 sm:grid-cols-2 sm:gap-x-8"
 					method="post"
 					name="contact_form"
 					noValidate
@@ -156,21 +155,13 @@ export function ContactForm({ defaultValues }: ContactFormProps = {}) {
 						)}
 					</form.Subscribe>
 
-					{formError ? (
-						<div className="sm:col-span-2">
-							<FieldMessage id="contact-form-error" message={formError} tone="critical" />
+					{/* One reserved line for the response, so the error or thank-you message doesn't push the content below. */}
+					<div className="min-h-5 sm:col-span-2">
+						{formError ? <FieldMessage id="contact-form-error" message={formError} tone="critical" /> : null}
+						{/* Always mounted so the live region exists before its content changes; otherwise screen readers may not announce it. */}
+						<div aria-live="polite" role="status">
+							{showSuccessMessage ? <FieldMessage message="Thank you for your message!" tone="positive" /> : null}
 						</div>
-					) : null}
-
-					{/* Always mounted so the live region is established before its content
-					    changes; otherwise screen readers may not announce the message.
-					    Visually hidden (and removed from layout) until it has content. */}
-					<div
-						aria-live="polite"
-						className={clsx('sm:col-span-2', showSuccessMessage ? 'text-center' : 'sr-only')}
-						role="status"
-					>
-						{showSuccessMessage ? 'Thank you for your message!' : null}
 					</div>
 				</fetcher.Form>
 			</div>

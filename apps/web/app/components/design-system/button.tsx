@@ -33,7 +33,8 @@ export function Button({
 		<button
 			{...consumerProps}
 			className={getButtonStyles({
-				className,
+				// `relative` anchors the loading spinner overlay.
+				className: clsx('relative', className),
 				isLoading,
 				size,
 				variant,
@@ -43,8 +44,12 @@ export function Button({
 			ref={mergeRefs(internalRef, ref)}
 			type={type}
 		>
-			{children}
-			<span aria-live="assertive" className={clsx(isLoading ? undefined : 'sr-only')}>
+			{/* The label stays in place (transparent while loading) so the button never changes size or reflows. */}
+			<span className={clsx('inline-flex items-center gap-2', isLoading && 'opacity-0')}>{children}</span>
+			<span
+				aria-live="assertive"
+				className={clsx(isLoading ? 'absolute inset-0 flex items-center justify-center' : 'sr-only')}
+			>
 				{isLoading && (
 					<>
 						<Spinner />

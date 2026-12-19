@@ -40,7 +40,7 @@ describe('Button Component - Browser Test', () => {
 		});
 
 		await expect.element(button).toBeVisible();
-		await expect.element(screen.getByText('Loading')).toBeVisible();
+		await expect.element(screen.getByText('Loading', { exact: true })).toBeVisible();
 	});
 
 	it('should be accessible via screen readers', async () => {

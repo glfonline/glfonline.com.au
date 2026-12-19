@@ -65,7 +65,7 @@ export async function action({ request }: ActionFunctionArgs): Promise<Newslette
 		});
 		const challengeJson = await challengeResponse.json();
 		if (!challengeJson.success) {
-			return createErrorResponse<NewsletterSchema>("We couldn't verify you're not a robot. Please try again.");
+			return createErrorResponse<NewsletterSchema>('Verification failed, please try again.');
 		}
 
 		const signup = await subscribeToNewsletter({
@@ -90,4 +90,5 @@ export async function action({ request }: ActionFunctionArgs): Promise<Newslette
 	}
 }
 
-const SUBSCRIBE_FAILED_MESSAGE = "Sorry, we couldn't sign you up just now. Please try again.";
+// Kept to one line on a phone: the form reserves a single line for this message.
+const SUBSCRIBE_FAILED_MESSAGE = 'Sign-up failed, please try again.';
