@@ -31,4 +31,18 @@ describe('RadioGroup (browser)', () => {
 			.toHaveAttribute('aria-invalid', 'true');
 		await expect.element(screen.getByText('Please choose one')).toBeVisible();
 	});
+
+	it('is reachable with Tab when the controlled value is empty', async () => {
+		const screen = await render(
+			<>
+				<input aria-label="Before" />
+				<RadioGroup legend="Which list?" onChange={() => {}} options={['Ladies', 'Mens']} value="" />
+			</>,
+		);
+
+		await userEvent.click(screen.getByRole('textbox', { name: 'Before' }).element());
+		await userEvent.tab();
+
+		await expect.element(screen.getByRole('radio', { name: 'Ladies' })).toHaveFocus();
+	});
 });

@@ -40,6 +40,7 @@ export function RadioGroup({
 	isRequired,
 	legend,
 	options,
+	value,
 	...fieldProps
 }: RadioGroupProps) {
 	return (
@@ -49,6 +50,9 @@ export function RadioGroup({
 			isInvalid={Boolean(errorMessage)}
 			isRequired={isRequired}
 			validationBehavior="aria"
+			// Forms hold "nothing chosen" as ''. React Aria needs null for that: given '', it treats '' as the
+			// selection, matches no radio, and makes every radio tabindex=-1, so Tab skips the whole group.
+			value={value === '' ? null : value}
 		>
 			<Label className="text-gray-700 text-sm">{legend}</Label>
 			{description ? (
