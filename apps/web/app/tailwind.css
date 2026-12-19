@@ -87,6 +87,11 @@
 		--color-brand: var(--color-blue-600); /* #2157eb - for ring utilities */
 	}
 
+	/* No grey flash on tap: buttons and form controls give their own press feedback. */
+	html {
+		-webkit-tap-highlight-color: transparent;
+	}
+
 	/* Default border color - restore v3 behavior */
 	*,
 	::after,

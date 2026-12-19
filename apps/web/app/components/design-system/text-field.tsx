@@ -15,6 +15,11 @@ export type TextFieldProps = {
 	/** HTML autocomplete token so the browser can autofill the field. */
 	autoComplete?: React.HTMLInputAutoCompleteAttribute;
 	placeholder?: string;
+	/** Mobile keyboard hints. Turn autocorrect off for names and emails, where it "fixes" correct input. */
+	autoCapitalize?: 'none' | 'off' | 'sentences' | 'words' | 'characters';
+	autoCorrect?: 'on' | 'off';
+	spellCheck?: boolean;
+	enterKeyHint?: React.InputHTMLAttributes<HTMLInputElement>['enterKeyHint'];
 	autoFocus?: boolean;
 	isDisabled?: boolean;
 	isRequired?: boolean;
@@ -38,6 +43,10 @@ export function TextField({
 	type,
 	autoComplete,
 	placeholder,
+	autoCapitalize,
+	autoCorrect,
+	spellCheck,
+	enterKeyHint,
 	...fieldProps
 }: TextFieldProps) {
 	return (
@@ -55,9 +64,13 @@ export function TextField({
 				</Text>
 			) : null}
 			<Input
+				autoCapitalize={autoCapitalize}
 				autoComplete={autoComplete}
+				autoCorrect={autoCorrect}
 				className={clsx(fieldControlClasses, 'h-12')}
+				enterKeyHint={enterKeyHint}
 				placeholder={placeholder}
+				spellCheck={spellCheck}
 				type={type ?? 'text'}
 			/>
 			{/* Reserve one line so an error appearing or clearing doesn't move the fields below. */}

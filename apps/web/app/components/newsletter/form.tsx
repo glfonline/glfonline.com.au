@@ -93,7 +93,13 @@ export function NewsletterSignup({ defaultValues }: NewsletterSignupProps = {}) 
 						<form.AppField name="first_name">
 							{(field) => (
 								<div className="sm:col-span-2">
-									<field.TextField autoComplete="given-name" label="First name" />
+									<field.TextField
+										autoCapitalize="words"
+										autoComplete="given-name"
+										autoCorrect="off"
+										label="First name"
+										spellCheck={false}
+									/>
 								</div>
 							)}
 						</form.AppField>
@@ -101,7 +107,13 @@ export function NewsletterSignup({ defaultValues }: NewsletterSignupProps = {}) 
 						<form.AppField name="last_name">
 							{(field) => (
 								<div className="sm:col-span-2">
-									<field.TextField autoComplete="family-name" label="Last name" />
+									<field.TextField
+										autoCapitalize="words"
+										autoComplete="family-name"
+										autoCorrect="off"
+										label="Last name"
+										spellCheck={false}
+									/>
 								</div>
 							)}
 						</form.AppField>
@@ -109,7 +121,13 @@ export function NewsletterSignup({ defaultValues }: NewsletterSignupProps = {}) 
 						<form.AppField name="email">
 							{(field) => (
 								<div className="sm:col-span-4">
-									<field.TextField autoComplete="email" label="Email address" type="email" />
+									<field.TextField
+										autoComplete="email"
+										autoCorrect="off"
+										label="Email address"
+										spellCheck={false}
+										type="email"
+									/>
 								</div>
 							)}
 						</form.AppField>

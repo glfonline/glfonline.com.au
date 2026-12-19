@@ -96,17 +96,33 @@ export function ContactForm({ defaultValues }: ContactFormProps = {}) {
 					ref={formRef}
 				>
 					<form.AppField name="first_name">
-						{(field) => <field.TextField autoComplete="given-name" label="First name" />}
+						{(field) => (
+							<field.TextField
+								autoCapitalize="words"
+								autoComplete="given-name"
+								autoCorrect="off"
+								label="First name"
+								spellCheck={false}
+							/>
+						)}
 					</form.AppField>
 
 					<form.AppField name="last_name">
-						{(field) => <field.TextField autoComplete="family-name" label="Last name" />}
+						{(field) => (
+							<field.TextField
+								autoCapitalize="words"
+								autoComplete="family-name"
+								autoCorrect="off"
+								label="Last name"
+								spellCheck={false}
+							/>
+						)}
 					</form.AppField>
 
 					<form.AppField name="email">
 						{(field) => (
 							<div className="sm:col-span-2">
-								<field.TextField autoComplete="email" label="Email" type="email" />
+								<field.TextField autoComplete="email" autoCorrect="off" label="Email" spellCheck={false} type="email" />
 							</div>
 						)}
 					</form.AppField>
