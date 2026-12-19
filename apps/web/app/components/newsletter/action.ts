@@ -65,7 +65,7 @@ export async function action({ request }: ActionFunctionArgs): Promise<Newslette
 		});
 		const challengeJson = await challengeResponse.json();
 		if (!challengeJson.success) {
-			throw new Error('Failed to verify token');
+			return createErrorResponse<NewsletterSchema>("We couldn't verify you're not a robot. Please try again.");
 		}
 
 		const signup = await subscribeToNewsletter({
@@ -76,7 +76,7 @@ export async function action({ request }: ActionFunctionArgs): Promise<Newslette
 		});
 		if (!signup.ok) {
 			captureException(new Error(signup.message), { extra: signup.details });
-			return createErrorResponse<NewsletterSchema>('Failed to subscribe to newsletter');
+			return createErrorResponse<NewsletterSchema>(SUBSCRIBE_FAILED_MESSAGE);
 		}
 
 		return json({
@@ -84,18 +84,10 @@ export async function action({ request }: ActionFunctionArgs): Promise<Newslette
 		});
 	} catch (err) {
 		console.error(err);
-
-		// For errors, create a form state with the error message
-		if (err instanceof Error) {
-			return createErrorResponse<NewsletterSchema>(err.message);
-		}
-
-		// Some other error occurred - let it bubble up to React Router's error boundary
-		// We need to capture here because thrown Responses become ErrorResponse objects
-		// which the error boundary skips (they're expected HTTP responses)
+		// Report it, and show the shopper something they can act on rather than the raw error.
 		captureException(err);
-		throw new Response('Internal Server Error', {
-			status: 500,
-		});
+		return createErrorResponse<NewsletterSchema>(SUBSCRIBE_FAILED_MESSAGE);
 	}
 }
+
+const SUBSCRIBE_FAILED_MESSAGE = "Sorry, we couldn't sign you up just now. Please try again.";

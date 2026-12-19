@@ -35,7 +35,9 @@ export function FieldMessage({ message, id, tone }: FieldMessageProps) {
 			role={tone === 'critical' ? 'alert' : undefined}
 		>
 			{Icon && <Icon className="h-5 w-5 shrink-0" />}
-			<span id={id}>{message}</span>
+			<span className="wrap-anywhere min-w-0" id={id}>
+				{message}
+			</span>
 		</div>
 	);
 }

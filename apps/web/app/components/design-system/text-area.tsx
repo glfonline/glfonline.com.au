@@ -59,7 +59,7 @@ export function TextArea({
 			/>
 			<FieldError className="flex items-start gap-1 text-red-600 text-sm">
 				<ExclamationCircleIcon className="h-5 w-5 shrink-0" />
-				<span>{errorMessage}</span>
+				<span className="wrap-anywhere min-w-0">{errorMessage}</span>
 			</FieldError>
 		</AriaTextField>
 	);

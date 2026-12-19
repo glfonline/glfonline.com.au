@@ -82,7 +82,7 @@ describe('newsletter action', () => {
 
 		expect((await submitSignup()).data).toMatchObject({
 			type: 'error',
-			formState: { meta: { errors: [{ message: 'Failed to subscribe to newsletter' }] } },
+			formState: { meta: { errors: [{ message: "Sorry, we couldn't sign you up just now. Please try again." }] } },
 		});
 		expect(captureException).toHaveBeenCalledExactlyOnceWith(new Error('Shopify rejected create customer'), {
 			extra: { fields: ['email'] },

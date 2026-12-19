@@ -68,7 +68,7 @@ export async function action({ request }: ActionFunctionArgs): Promise<ContactAc
 		});
 		const challengeJson = await challengeResponse.json();
 		if (!challengeJson.success) {
-			throw new Error('Failed to verify token');
+			return createErrorResponse<ContactFormSchema>(VERIFICATION_FAILED_MESSAGE);
 		}
 
 		/** Format HTML for contact form notification email */
@@ -76,11 +76,11 @@ export async function action({ request }: ActionFunctionArgs): Promise<ContactAc
 			<div>
 				<h1>New GLF Online Contact Form Submission</h1>
 				<ul>
-					<li>Name: ${first_name} ${last_name}</li>
-					<li>Email: ${email}</li>
-					<li>Phone: ${phone_number}</li>
-					<li>Subject: ${subject}</li>
-					<li>Message: ${message}</li>
+					<li>Name: ${escapeHtml(first_name)} ${escapeHtml(last_name)}</li>
+					<li>Email: ${escapeHtml(email)}</li>
+					<li>Phone: ${escapeHtml(phone_number)}</li>
+					<li>Subject: ${escapeHtml(subject)}</li>
+					<li>Message: ${escapeHtml(message).replaceAll('\n', '<br />')}</li>
 				</ul>
 			</div>
 		`.trim();
@@ -104,18 +104,22 @@ export async function action({ request }: ActionFunctionArgs): Promise<ContactAc
 		});
 	} catch (err) {
 		console.error(err);
-
-		// For errors, create a form state with the error message
-		if (err instanceof Error) {
-			return createErrorResponse<ContactFormSchema>(err.message);
-		}
-
-		// Some other error occurred - let it bubble up to React Router's error boundary
-		// We need to capture here because thrown Responses become ErrorResponse objects
-		// which the error boundary skips (they're expected HTTP responses)
+		// Report it, and show the shopper something they can act on rather than the
+		// raw error (Resend rejects with a plain object, which used to escape to the
+		// route error boundary and replace the whole page).
 		captureException(err);
-		throw new Response('Internal Server Error', {
-			status: 500,
-		});
+		return createErrorResponse<ContactFormSchema>(SEND_FAILED_MESSAGE);
 	}
+}
+
+const VERIFICATION_FAILED_MESSAGE = "We couldn't verify you're not a robot. Please try again.";
+const SEND_FAILED_MESSAGE = `Sorry, your message couldn't be sent. Please try again, or email us at ${EMAIL_ADDRESS}.`;
+
+function escapeHtml(value: string) {
+	return value
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;')
+		.replaceAll("'", '&#39;');
 }
